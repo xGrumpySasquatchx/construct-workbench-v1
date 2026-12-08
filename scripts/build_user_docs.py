@@ -203,6 +203,8 @@ ANTIBODY: list[tuple[str, str]] = [
     ("li", "New starts a draft."),
     ("li", "Search matches a request name or a panel UID."),
     ("li", "Drafts are panels you started here. Registered in Luma are panels already stored. The list leads with the newest. Search to reach an older panel."),
+    ("li", "Working as chooses who is picking up work: C. Olsen, A. Chen, or M. Patel. Pick up on a registered panel assigns that panel to the person working now. Pause and Done stay with the person who holds it. A paused panel can be picked up again."),
+    ("li", "The panel along the bottom is Protein Expression – Process Matrix & Time Estimator. Assignment is the first tab. It lists the same panels under Picked up, Paused, and Completed. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast."),
     ("li", "Open a row to work on that panel. Delete a draft from its row when you no longer need it."),
     (
         "p",

@@ -1,3 +1,5 @@
+import type { PanelWork } from './work';
+
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
 /** Antibody covers Abs, multispecifics, and ADCs. Protein covers receptors, scaffolds, and antigens. */
 export type ProductKind = 'antibody' | 'protein';
@@ -391,6 +393,10 @@ export interface State {
   proteinStep: ProteinStep;
   /** Expression registrations for the protein panel, kept apart from antibody registrations. */
   proteinExpressionRegistrations: ExpressionRegistration[];
+  /** Person currently picking up registered panels. */
+  workerId: string;
+  /** Panels claimed from Registered in Luma, shared with the process panel. */
+  work: PanelWork[];
 }
 
 export interface Model {

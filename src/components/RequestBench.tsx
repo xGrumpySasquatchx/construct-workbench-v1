@@ -3,6 +3,7 @@ import { designPlaced, matchFormat } from '../model/design';
 import { chainByArchetype, chainUid, newestFirst, requestShelf } from '../model/luma';
 import type { LumaBook } from '../model/luma';
 import type { DraftMolecule, LumaPanel, PadDesign, RequestDoc, Seed } from '../model/types';
+import { TEAM, workStatusLabel, workerName, type PanelWork } from '../model/work';
 import { DesignPad } from './DesignPad';
 import { MoleculeGlyph } from './MoleculeGlyph';
 import { PanelInference } from './PanelInference';
@@ -19,6 +20,12 @@ export function RequestRail({
   onNew,
   onOpen,
   onDeleteDraft,
+  workerId,
+  work,
+  onWorker,
+  onPickUp,
+  onPause,
+  onDone,
 }: {
   requests: RequestDoc[];
   activeId: string | null;
@@ -31,6 +38,12 @@ export function RequestRail({
   onNew: () => void;
   onOpen: (id: string) => void;
   onDeleteDraft: (id: string) => void;
+  workerId: string;
+  work: PanelWork[];
+  onWorker: (id: string) => void;
+  onPickUp: (id: string) => void;
+  onPause: (id: string) => void;
+  onDone: (id: string) => void;
 }) {
   const q = query.trim().toLowerCase();
   const shown = requests.filter((r) => {
@@ -76,12 +89,29 @@ export function RequestRail({
             />
           </div>
           <RequestGroup title="Drafts" rows={drafts} activeId={activeId} onOpen={onOpen} onDelete={onDeleteDraft} />
+          <div className="work-as">
+            <label>
+              Working as
+              <select aria-label="Working as" value={workerId} onChange={(event) => onWorker(event.target.value)}>
+                {TEAM.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           <RequestGroup
             title="Registered in Luma"
             rows={registered}
             activeId={activeId}
             onOpen={onOpen}
             note={olderHidden ? 'Search to find another panel' : undefined}
+            workerId={workerId}
+            work={work}
+            onPickUp={onPickUp}
+            onPause={onPause}
+            onDone={onDone}
           />
         </div>
       ) : null}
@@ -97,6 +127,11 @@ function RequestGroup({
   onOpen,
   onDelete,
   note,
+  workerId,
+  work,
+  onPickUp,
+  onPause,
+  onDone,
 }: {
   title: string;
   rows: RequestDoc[];
@@ -104,6 +139,11 @@ function RequestGroup({
   onOpen: (id: string) => void;
   onDelete?: (id: string) => void;
   note?: string;
+  workerId?: string;
+  work?: PanelWork[];
+  onPickUp?: (id: string) => void;
+  onPause?: (id: string) => void;
+  onDone?: (id: string) => void;
 }) {
   return (
     <div className="src-folder">
@@ -112,26 +152,54 @@ function RequestGroup({
         <span className="src-n">{rows.length}</span>
       </div>
       {rows.length ? (
-        rows.map((r) => (
-          <div key={r.id} className={`req-line${r.id === activeId ? ' on' : ''}`}>
-            <button type="button" className="req-row" onClick={() => onOpen(r.id)}>
-              <span className="nm">{r.name}</span>
-              <span className="sm">
-                {`${r.id}${r.panelId ? ` · ${r.panelId}` : ''} · ${r.drafts.length} molecule${r.drafts.length === 1 ? '' : 's'}`}
-              </span>
-            </button>
-            {onDelete ? (
-              <button
-                type="button"
-                className="req-del"
-                aria-label={`Delete ${r.name}`}
-                onClick={() => onDelete(r.id)}
-              >
-                Delete
+        rows.map((r) => {
+          const item = work?.find((entry) => entry.requestId === r.id);
+          const mine = Boolean(item && item.assigneeId === workerId);
+          return (
+            <div key={r.id} className={`req-line${r.id === activeId ? ' on' : ''}`}>
+              <button type="button" className="req-row" onClick={() => onOpen(r.id)}>
+                <span className="nm">{r.name}</span>
+                <span className="sm">
+                  {`${r.id}${r.panelId ? ` · ${r.panelId}` : ''} · ${r.drafts.length} molecule${r.drafts.length === 1 ? '' : 's'}`}
+                </span>
+                {item ? (
+                  <span className={`work-chip ${item.status}`}>
+                    {workStatusLabel(item.status)} · {workerName(item.assigneeId)}
+                  </span>
+                ) : null}
               </button>
-            ) : null}
-          </div>
-        ))
+              {onPickUp ? (
+                <div className="req-work">
+                  {!item || item.status === 'paused' ? (
+                    <button type="button" className="btn sm" onClick={() => onPickUp(r.id)}>
+                      Pick up
+                    </button>
+                  ) : null}
+                  {item && item.status === 'assigned' && mine && onPause ? (
+                    <button type="button" className="btn sm" onClick={() => onPause(r.id)}>
+                      Pause
+                    </button>
+                  ) : null}
+                  {item && item.status !== 'done' && mine && onDone ? (
+                    <button type="button" className="btn sm" onClick={() => onDone(r.id)}>
+                      Done
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+              {onDelete ? (
+                <button
+                  type="button"
+                  className="req-del"
+                  aria-label={`Delete ${r.name}`}
+                  onClick={() => onDelete(r.id)}
+                >
+                  Delete
+                </button>
+              ) : null}
+            </div>
+          );
+        })
       ) : (
         <div className="src-empty">No requests yet.</div>
       )}

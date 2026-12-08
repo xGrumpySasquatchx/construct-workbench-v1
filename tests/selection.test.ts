@@ -10,6 +10,8 @@ import { applyMutations, mutationRelevant, specificVectorIds } from '../src/mode
 import { EMPTY_DESIGN, designForFormat, fvForWell, joinCTerm, matchFormat, removeCTerm, setBlockTarget } from '../src/model/design';
 import { classifyFormat, constructSchemes, constructsProduced, polypeptides, rankConstructs } from '../src/model/inference';
 import { levelSteps, showDesignSteps } from '../src/model/levels';
+import { bottleneck, remainingTargets, STAGES } from '../src/model/process';
+import { completeWork, lotsFromWork, pauseWork, pickUp, setWorkStage } from '../src/model/work';
 import { chainRegions, characterizedTranslations, insertsOf, nucleotideTranslations, rankTone, registeredStrings, translateDna } from '../src/model/sequences';
 import { cellOutline, lattice } from '../src/model/glyph';
 import { archetypeIdsOf, assembleBook, chainUid, newestFirst, newRequest, registerRequest, requestShelf } from '../src/model/luma';
@@ -1423,5 +1425,44 @@ check(
     screenSummary(chosenScreens).includes('Blue/white') &&
     screenSummary(chosenScreens).includes('Colony PCR'),
 );
+
+const claimRequest = { id: 'REQ-005', name: 'IgG mAb', panelId: 'PN-005', drafts: [{ id: 'a' }, { id: 'b' }] };
+const when = new Date('2026-12-08T15:00:00Z');
+let claimed = pickUp([], claimRequest, 'c-olsen', when);
+check(
+  'picking up a panel assigns it to the person working now',
+  claimed.length === 1 &&
+    claimed[0].status === 'assigned' &&
+    claimed[0].assigneeId === 'c-olsen' &&
+    claimed[0].wells === 2 &&
+    claimed[0].stageId === 1 &&
+    claimed[0].panelId === 'PN-005',
+);
+claimed = pickUp(claimed, claimRequest, 'a-chen', when);
+check('work already assigned stays with the person who picked it up', claimed[0].assigneeId === 'c-olsen');
+claimed = pauseWork(claimed, 'REQ-005', 'a-chen', when);
+check('someone else cannot pause that work', claimed[0].status === 'assigned');
+claimed = pauseWork(claimed, 'REQ-005', 'c-olsen', when);
+check('the assignee can pause the panel', claimed[0].status === 'paused');
+claimed = pickUp(claimed, claimRequest, 'a-chen', when);
+claimed = setWorkStage(claimed, 'REQ-005', 'a-chen', 11, when);
+check(
+  'paused work can be picked up and moved to a later stage',
+  claimed[0].status === 'assigned' && claimed[0].assigneeId === 'a-chen' && claimed[0].stageId === 11,
+);
+const openLots = lotsFromWork(claimed);
+check(
+  'the process matrix counts molecules from picked-up panels',
+  openLots[0].operator === 'A. Chen' && openLots[0].n === 2 && openLots[0].stageId === 11 && remainingTargets(openLots) === 2,
+);
+claimed = completeWork(claimed, 'REQ-005', 'm-patel', when);
+check('only the assignee can mark the work done', claimed[0].status === 'assigned');
+claimed = completeWork(claimed, 'REQ-005', 'a-chen', when);
+const storedLots = lotsFromWork(claimed);
+check(
+  'completed work leaves the remaining count and sits in storage',
+  claimed[0].status === 'done' && claimed[0].stageId === 15 && storedLots[0].stageId === 15 && remainingTargets(storedLots) === 0,
+);
+check('harvest and purify is still the process bottleneck', bottleneck(STAGES).stage.id === 13);
 
 console.log('\nAll selection checks passed.');

@@ -447,6 +447,80 @@ textarea.search{min-height:66px; resize:vertical; font-family:"IBM Plex Mono",mo
   color:var(--ink-3); font:inherit; font-size:11.5px; padding:0 8px; cursor:pointer}
 .req-del:hover{color:var(--ink); background:var(--grain-bg)}
 .req-row .nm{display:block}
+.work-as{padding:6px 10px 2px}
+.work-as label{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-2)}
+.work-as select{flex:1; min-width:0; font:inherit; font-size:12px; padding:3px 6px; border:1px solid var(--rule); border-radius:6px; background:var(--card); color:var(--ink)}
+.req-work{display:flex; flex-direction:column; justify-content:center; gap:3px; padding:4px; border-left:1px solid var(--rule-2)}
+.req-work .btn{padding:2px 6px; font-size:11px; white-space:nowrap}
+.work-chip{display:inline-flex; margin-top:3px; font-size:10px; letter-spacing:0.03em; text-transform:uppercase; border-radius:99px; padding:1px 6px}
+.work-chip.assigned{background:var(--in-bg); color:var(--in)}
+.work-chip.paused{background:var(--warn-bg); color:var(--warn)}
+.work-chip.done{background:var(--tool); color:var(--ink-2)}
+.process-dock{flex:none; display:flex; flex-direction:column; margin:0 8px 8px; min-height:0; background:var(--card); border:1px solid var(--rule); border-radius:12px; overflow:hidden}
+.process-dock.is-folded{height:auto}
+.process-grip{flex:none; height:7px; cursor:row-resize; border:0; padding:0; background:transparent; position:relative}
+.process-grip::before{content:''; position:absolute; left:12px; right:12px; top:2px; height:3px; background:var(--rule); border-radius:99px}
+.process-grip:hover::before,.process-grip:focus-visible::before{background:var(--grain)}
+.process-dock .panel-h{border-radius:12px 12px 0 0}
+.process-dock.is-folded .panel-h{border-radius:12px}
+.process-body{flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:0 10px 10px; overflow:hidden}
+.process-tabs{display:flex; gap:0; border-bottom:1px solid var(--rule); flex:none}
+.process-tabs button{appearance:none; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--ink-2); font:inherit; font-size:12px; padding:6px 10px; cursor:pointer}
+.process-tabs button[aria-selected="true"]{color:var(--ink); border-bottom-color:var(--fmt); font-weight:650}
+.work-board{flex:1; min-height:0; overflow:auto; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px}
+.work-col{display:flex; flex-direction:column; gap:6px; min-width:0}
+.work-col h3{margin:0; font-size:12px; display:flex; justify-content:space-between; align-items:baseline}
+.work-card{border:1px solid var(--rule); border-radius:8px; padding:6px; background:var(--card); display:flex; flex-direction:column; gap:6px}
+.work-card.on{background:var(--grain-bg); border-color:transparent}
+.work-open{appearance:none; border:0; background:transparent; color:inherit; font:inherit; text-align:left; padding:0; cursor:pointer}
+.work-open .nm{display:block; font-size:12px; font-weight:650}
+.work-stage{display:flex; flex-direction:column; gap:2px; font-size:11px; color:var(--ink-2)}
+.work-stage select{font:inherit; font-size:12px; padding:3px 4px; border:1px solid var(--rule); border-radius:6px; background:var(--card); color:var(--ink)}
+.work-actions{display:flex; flex-wrap:wrap; gap:4px}
+.pep-scroll{overflow:auto; min-height:0; flex:1; border:1px solid var(--rule); border-radius:6px}
+.pep-table{border-collapse:collapse; font-size:11px; width:max-content; min-width:100%}
+.pep-table th,.pep-table td{padding:5px 7px; border-bottom:1px solid var(--rule-2); text-align:left; vertical-align:middle; white-space:nowrap}
+.pep-table th{position:sticky; top:0; z-index:2; background:var(--paper); font-size:10px; font-weight:650; letter-spacing:0.03em; text-transform:uppercase; color:var(--ink-3)}
+.pep-table td.pep-sticky,.pep-table th.pep-sticky{position:sticky; left:0; z-index:1; background:var(--card)}
+.pep-table td.pep-sticky-2,.pep-table th.pep-sticky-2{position:sticky; left:36px; z-index:1; background:var(--card)}
+.pep-table thead th.pep-sticky,.pep-table thead th.pep-sticky-2{z-index:3; background:var(--paper)}
+.pep-table tbody tr:hover td{background:var(--paper)}
+.pep-table tbody tr.pep-bottleneck td{background:var(--warn-bg)}
+.pep-name{max-width:220px; overflow:hidden; text-overflow:ellipsis}
+.pep-num,.pep-date{font-variant-numeric:tabular-nums; text-align:right}
+.pep-strong{color:var(--ink); font-weight:650}
+.pep-late{color:var(--warn)}
+.pep-actor{color:var(--ink-2); font-size:10.5px}
+.pep-flag{font-size:10px; letter-spacing:0.04em; text-transform:uppercase; color:var(--warn)}
+.pep-input{width:64px; border:1px solid transparent; border-radius:4px; background:transparent; color:var(--fmt); font:inherit; font-size:11px; font-variant-numeric:tabular-nums; text-align:right; padding:2px 4px}
+.pep-input:hover,.pep-input:focus{border-color:var(--fmt); background:var(--fmt-bg); outline:none}
+.pep-targets{width:56px; background:var(--warn-bg); border-color:var(--warn)}
+.pep-status{font-size:9px; letter-spacing:0.04em; text-transform:uppercase; border-radius:99px; padding:2px 6px}
+.pep-status.not-started{background:var(--tool); color:var(--ink-2)}
+.pep-status.in-progress{background:var(--warn-bg); color:var(--warn)}
+.pep-status.complete{background:var(--in-bg); color:var(--in)}
+.pep-lot-list{display:flex; flex-direction:column; gap:4px; max-height:88px; overflow:auto; flex:none}
+.pep-lot{display:grid; grid-template-columns:72px minmax(0,1fr) auto; grid-template-areas:'id name stage' 'id meta stage'; column-gap:8px; row-gap:1px; width:100%; text-align:left; border:1px solid var(--rule); border-radius:6px; padding:6px 8px; background:var(--card); color:var(--ink); cursor:pointer; font:inherit}
+.pep-lot:hover{border-color:var(--ink-3)}
+.pep-lot.current{border-color:transparent; background:var(--fmt-bg)}
+.pep-lot-id{grid-area:id; font-size:11px; align-self:center}
+.pep-lot-name{grid-area:name; font-size:12px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.pep-lot-meta{grid-area:meta; font-size:10.5px; color:var(--ink-3); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.pep-lot-stage{grid-area:stage; align-self:center; font-size:10.5px; color:var(--fmt); white-space:nowrap}
+.pep-kpis{display:flex; flex-wrap:wrap; gap:6px; flex:none}
+.pep-kpi{border:1px solid var(--rule); border-radius:6px; padding:5px 8px; min-width:92px; display:flex; flex-direction:column; gap:2px}
+.pep-kpi span{font-size:10px; color:var(--ink-3)}
+.pep-kpi strong{font-size:12px; font-weight:650; font-variant-numeric:tabular-nums}
+.pep-kpi.warn{background:var(--warn-bg); border-color:var(--warn)}
+.pep-kpi.pass{background:var(--in-bg); border-color:var(--in)}
+.pep-rework{display:inline-flex; align-items:center; gap:4px}
+.pep-apply{padding:2px 6px; font-size:10px}
+.pep-bar-cell{display:flex; align-items:center; gap:8px; min-width:160px}
+.pep-bar{flex:1; height:6px; background:var(--tool); border-radius:99px; overflow:hidden}
+.pep-bar > span{display:block; height:100%; background:var(--fmt)}
+.pep-bar.hot > span{background:var(--warn)}
+.hint{margin:0; color:var(--ink-3); font-size:11.5px}
+@media (max-width:900px){.work-board{grid-template-columns:1fr}}
 .panel-pick-list{max-height:220px; overflow:auto; margin-top:6px}
 .con-lib-list{max-height:280px; overflow:auto; margin-top:8px; display:flex; flex-direction:column; gap:6px}
 .con-lib-hit{border:1px solid var(--rule); border-radius:6px; padding:6px 8px; background:var(--card)}

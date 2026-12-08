@@ -16,10 +16,12 @@ import { InventoryCell } from './components/InventoryCell';
 import { LevelTabs, ProteinTabs } from './components/LevelTabs';
 import { RowTable, type Col, type Row } from './components/RowTable';
 import { FoldBtn, ResizeGrip, useSidePanels } from './components/SidePanels';
+import { ProcessDock } from './components/ProcessDock';
 import { PanelPick, RequestBench, RequestRail } from './components/RequestBench';
 import { KindSwitch } from './components/ProductKind';
 import { ProteinStage } from './components/ProteinStage';
 import { cloningPanel, newProteinDraft, proteinById, proteinRegister } from './model/proteins';
+import { completeWork, pauseWork, pickUp, setWorkStage } from './model/work';
 import { screenSummary, toggleScreen } from './model/screens';
 import { PreferredSequences } from './components/PreferredSequences';
 import { VariableRegions } from './components/VariableRegions';
@@ -1037,6 +1039,16 @@ export default function App() {
             }}
             onOpen={openRequestById}
             onDeleteDraft={deleteDraft}
+            workerId={state.workerId}
+            work={state.work}
+            onWorker={(workerId) => setState((current) => ({ ...current, workerId }))}
+            onPickUp={(id) => {
+              const request = book.requests.find((item) => item.id === id);
+              if (!request || request.status !== 'registered') return;
+              setState((current) => ({ ...current, work: pickUp(current.work, request, current.workerId) }));
+            }}
+            onPause={(id) => setState((current) => ({ ...current, work: pauseWork(current.work, id, current.workerId) }))}
+            onDone={(id) => setState((current) => ({ ...current, work: completeWork(current.work, id, current.workerId) }))}
           />
         ) : isExp ? (
           <ExpressionRail
@@ -1458,6 +1470,21 @@ export default function App() {
           }
         />
       </div>
+      <ProcessDock
+        work={state.work}
+        workerId={state.workerId}
+        onOpen={openRequestById}
+        onPickUp={(id) => {
+          const request = book.requests.find((item) => item.id === id);
+          if (!request || request.status !== 'registered') return;
+          setState((current) => ({ ...current, work: pickUp(current.work, request, current.workerId) }));
+        }}
+        onPause={(id) => setState((current) => ({ ...current, work: pauseWork(current.work, id, current.workerId) }))}
+        onDone={(id) => setState((current) => ({ ...current, work: completeWork(current.work, id, current.workerId) }))}
+        onStage={(id, stageId) =>
+          setState((current) => ({ ...current, work: setWorkStage(current.work, id, current.workerId, stageId) }))
+        }
+      />
       </>
       )}
     </>
