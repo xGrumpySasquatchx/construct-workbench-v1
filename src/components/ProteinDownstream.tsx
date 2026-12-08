@@ -1,6 +1,8 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ConstructScreens } from './ConstructScreens';
 import { proteinBuildList, proteinGaalCsv, proteinGaalJobs } from '../model/gaal';
+import type { OutboundBasis, OutboundSpec } from '../model/outbound';
+import { VendorHandoff } from './VendorHandoff';
 import { cloningPanel, PROTEIN_SCHEMES, chosenTranslation, proteinRoleLabel } from '../model/proteins';
 import { screenSummary } from '../model/screens';
 import type { ProteinDraft, ProteinScheme } from '../model/types';
@@ -164,6 +166,9 @@ export function ProteinHandoff({
   showRegister,
   onRegister,
   onPublish,
+  outboundSpecs,
+  outboundBasis,
+  onOutbound,
   expanded,
   onFold,
   fold,
@@ -178,6 +183,9 @@ export function ProteinHandoff({
   showRegister: boolean;
   onRegister: () => void;
   onPublish: () => void;
+  outboundSpecs: OutboundSpec[];
+  outboundBasis: OutboundBasis;
+  onOutbound: (specs: OutboundSpec[]) => void;
   expanded: boolean;
   onFold: () => void;
   fold: ReactNode;
@@ -306,6 +314,7 @@ export function ProteinHandoff({
               </div>
             )}
           </div>
+          <VendorHandoff specs={outboundSpecs} basis={outboundBasis} onChange={onOutbound} />
           {grip}
         </>
       ) : null}

@@ -1,3 +1,4 @@
+import type { OutboundSpec } from './outbound';
 import type { PanelWork } from './work';
 
 export type Tier = 1 | 2 | 3 | 4 | 5 | 6;
@@ -397,6 +398,8 @@ export interface State {
   workerId: string;
   /** Panels claimed from Registered in Luma, shared with the process panel. */
   work: PanelWork[];
+  /** Outbound CRO specifications, including the acceptance criteria a CoA is written back onto. */
+  outboundSpecs: OutboundSpec[];
 }
 
 export interface Model {

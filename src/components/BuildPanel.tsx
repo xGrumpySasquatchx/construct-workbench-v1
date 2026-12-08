@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import type { OutboundBasis, OutboundSpec } from '../model/outbound';
+import { VendorHandoff } from './VendorHandoff';
 import { SrcFolder } from './FacetRail';
 import { buildListText, gaalCsv, gaalJobs } from '../model/gaal';
 import { assignedInserts, parseLibrary, variantList } from '../model/library';
@@ -151,6 +153,9 @@ export function BuildPanel({
   onSavePreset,
   onApplyPreset,
   onDeletePreset,
+  outboundSpecs,
+  outboundBasis,
+  onOutbound,
   expanded = true,
   onFold,
   fold,
@@ -182,6 +187,9 @@ export function BuildPanel({
   onSavePreset: (name: string) => void;
   onApplyPreset: (i: number) => void;
   onDeletePreset: (i: number) => void;
+  outboundSpecs: OutboundSpec[];
+  outboundBasis: OutboundBasis;
+  onOutbound: (specs: OutboundSpec[]) => void;
   expanded?: boolean;
   onFold?: () => void;
   fold?: ReactNode;
@@ -450,6 +458,9 @@ export function BuildPanel({
         </div>
       ) : null}
       </div>
+      {expanded ? (
+        <VendorHandoff specs={outboundSpecs} basis={outboundBasis} onChange={onOutbound} />
+      ) : null}
       {expanded ? grip : null}
     </aside>
   );

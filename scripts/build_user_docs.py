@@ -284,6 +284,10 @@ ANTIBODY: list[tuple[str, str]] = [
     ),
     ("h1", "The Viewer"),
     ("p", "The Viewer stays on the right through the antibody steps. Its tabs are Info, Backbone, Text, and Saved."),
+    (
+        "li",
+        "Send to a CRO sits at the bottom of the Viewer. Choose Twist, GenScript, Azenta/GENEWIZ, Thermo GeneArt, Sino Biological, ACROBiosystems, evitria, Biointron, WuXi Biologics PS, Abzena, Curia, Lonza, Samsung Biologics, AGC, or Fujifilm Diosynth. The outbound specification keeps your internal construct id and their order id, the chain sequences and roles, the format, the vector, the host and scale, the purification route, and where to ship it. Each requested analytic has an acceptance criterion. Expression and purification write the parsed CoA result back onto that analytic.",
+    ),
     ("h2", "Info"),
     (
         "p",
@@ -452,7 +456,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("h1", "The Viewer"),
     (
         "p",
-        "The Viewer is on the right on all three protein tabs. Its tabs are Info and Text.",
+        "The Viewer is on the right on all three protein tabs. Its tabs are Info and Text. Send to a CRO at the bottom uses the same vendor list and outbound specification as the antibody Viewer, including the acceptance criterion and the CoA result on each analytic.",
     ),
     ("h2", "Info"),
     ("p", "Info summarizes the cloning panel: how many proteins, the ratio, the scheme, and each protein’s id, role, and parts. It also states that no destination backbone is registered, and it lists the expression lines you have set, including any EXP registration."),

@@ -12,6 +12,7 @@ import { classifyFormat, constructSchemes, constructsProduced, polypeptides, ran
 import { levelSteps, showDesignSteps } from '../src/model/levels';
 import { bottleneck, remainingTargets, STAGES } from '../src/model/process';
 import { completeWork, lotsFromWork, pauseWork, pickUp, setWorkStage } from '../src/model/work';
+import { CRO_VENDORS, antibodyBasis, applyCoa, chainRole, openSpec } from '../src/model/outbound';
 import { chainRegions, characterizedTranslations, insertsOf, nucleotideTranslations, rankTone, registeredStrings, translateDna } from '../src/model/sequences';
 import { cellOutline, lattice } from '../src/model/glyph';
 import { archetypeIdsOf, assembleBook, chainUid, newestFirst, newRequest, registerRequest, requestShelf } from '../src/model/luma';
@@ -1464,5 +1465,79 @@ check(
   claimed[0].status === 'done' && claimed[0].stageId === 15 && storedLots[0].stageId === 15 && remainingTargets(storedLots) === 0,
 );
 check('harvest and purify is still the process bottleneck', bottleneck(STAGES).stage.id === 13);
+
+const croNames = CRO_VENDORS.map((vendor) => vendor.name);
+check(
+  'the CRO list names each manufacturer that can receive material',
+  croNames.join('|') ===
+    [
+      'Twist',
+      'GenScript',
+      'Azenta/GENEWIZ',
+      'Thermo GeneArt',
+      'Sino Biological',
+      'ACROBiosystems',
+      'evitria',
+      'Biointron',
+      'WuXi Biologics PS',
+      'Abzena',
+      'Curia',
+      'Lonza',
+      'Samsung Biologics',
+      'AGC',
+      'Fujifilm Diosynth',
+    ].join('|'),
+);
+const heavy = seed.chains.find((chain) => chain.fam === 'Heavy');
+const light = seed.chains.find((chain) => chain.fam === 'Light');
+const sent = openSpec(
+  [],
+  'genscript',
+  antibodyBasis({
+    panelId: 'PN-005',
+    format: seed.formats.find((format) => format.id === 'F-001'),
+    chains: [heavy, light].filter((chain): chain is NonNullable<typeof chain> => Boolean(chain)),
+    vectorId: 'pDM-HC-IgG1-WT',
+    hostName: 'Mammalian',
+    hostScale: 'Transient, milligram',
+  }),
+);
+const reopened = openSpec(sent.specs, 'genscript', {
+  constructId: 'PN-005',
+  chains: [],
+  format: '',
+  isotype: '',
+  fcMutations: '',
+  tag: '',
+  tagPosition: '',
+  signalPeptide: '',
+  vectorId: '',
+  host: '',
+  scale: '',
+});
+const withAcceptance = {
+  ...sent.spec,
+  analytics: sent.spec.analytics.map((item) =>
+    item.id === 'sds-page' ? { ...item, requested: true, acceptance: 'Single band at the expected mass' } : item,
+  ),
+};
+const returned = applyCoa(withAcceptance, {
+  orderId: 'GS-4401',
+  results: [{ analyticId: 'sds-page', result: 'Pass, single band' }],
+});
+check(
+  'an outbound spec keeps both ids, and a parsed CoA writes the result without dropping the acceptance criterion',
+  sent.spec.constructId === 'PN-005' &&
+    sent.spec.orderId === '' &&
+    sent.spec.vectorSource === 'onboarded' &&
+    sent.spec.chains.some((chain) => chain.role === 'HC') &&
+    sent.spec.chains.some((chain) => chain.role === 'LC') &&
+    chainRole('VHH') === 'single chain' &&
+    reopened.specs.length === 1 &&
+    returned.orderId === 'GS-4401' &&
+    returned.analytics.find((item) => item.id === 'sds-page')?.acceptance === 'Single band at the expected mass' &&
+    returned.analytics.find((item) => item.id === 'sds-page')?.result === 'Pass, single band' &&
+    returned.analytics.find((item) => item.id === 'a280')?.result === '',
+);
 
 console.log('\nAll selection checks passed.');

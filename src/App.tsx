@@ -20,6 +20,7 @@ import { ProcessDock } from './components/ProcessDock';
 import { PanelPick, RequestBench, RequestRail } from './components/RequestBench';
 import { KindSwitch } from './components/ProductKind';
 import { ProteinStage } from './components/ProteinStage';
+import { antibodyBasis } from './model/outbound';
 import { cloningPanel, newProteinDraft, proteinById, proteinRegister } from './model/proteins';
 import { completeWork, pauseWork, pickUp, setWorkStage } from './model/work';
 import { screenSummary, toggleScreen } from './model/screens';
@@ -905,6 +906,8 @@ export default function App() {
               };
             })
           }
+          outboundSpecs={state.outboundSpecs}
+          onOutbound={(outboundSpecs) => setState((current) => ({ ...current, outboundSpecs }))}
         />
       ) : (
       <>
@@ -1468,6 +1471,16 @@ export default function App() {
           onDeletePreset={(i) =>
             setState((s) => ({ ...s, presets: s.presets.filter((_, j) => j !== i) }))
           }
+          outboundSpecs={state.outboundSpecs}
+          outboundBasis={antibodyBasis({
+            panelId: activePanel?.id ?? '',
+            format: seed.formats.find((format) => activePanel?.formatIds.includes(format.id)),
+            chains: seed.chains.filter((chain) => model.buildC.has(chain.id)),
+            vectorId: [...model.buildV][0] ?? '',
+            hostName: state.expression.host ? hostById(state.expression.host).name : '',
+            hostScale: state.expression.host ? hostById(state.expression.host).scale : '',
+          })}
+          onOutbound={(outboundSpecs) => setState((current) => ({ ...current, outboundSpecs }))}
         />
       </div>
       <ProcessDock

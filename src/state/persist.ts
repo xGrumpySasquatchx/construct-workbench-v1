@@ -1,6 +1,7 @@
 import { EMPTY_EXPRESSION } from '../model/expression';
 import { keptScreens } from '../model/screens';
 import { emptySel } from '../model/selection';
+import { isOutboundSpec } from '../model/outbound';
 import { isPanelWork, isWorkerId } from '../model/work';
 import type {
   CodonMethod,
@@ -69,6 +70,7 @@ export function defaultState(): State {
     proteinExpressionRegistrations: [],
     workerId: 'c-olsen',
     work: [],
+    outboundSpecs: [],
   };
 }
 
@@ -137,6 +139,7 @@ export function loadState(): State {
     }
     if (typeof r.workerId === 'string' && isWorkerId(r.workerId)) base.workerId = r.workerId;
     if (Array.isArray(r.work)) base.work = r.work.filter(isPanelWork);
+    if (Array.isArray(r.outboundSpecs)) base.outboundSpecs = r.outboundSpecs.filter(isOutboundSpec);
   } catch {
     return defaultState();
   }

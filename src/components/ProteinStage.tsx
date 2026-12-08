@@ -14,6 +14,7 @@ import {
   withHost,
 } from '../model/expression';
 import { downloadPdf, textPdf } from '../model/pdf';
+import { proteinBasis, type OutboundSpec } from '../model/outbound';
 import { cloningPanel, PROTEIN_SCHEMES, chosenTranslation, proteinRoleLabel } from '../model/proteins';
 import { proteinRecipeLines } from '../model/recipe';
 import type {
@@ -63,6 +64,8 @@ export function ProteinStage({
   onScheme,
   onScreens,
   onRegister,
+  outboundSpecs,
+  onOutbound,
 }: {
   drafts: ProteinDraft[];
   activeId: string | null;
@@ -88,6 +91,8 @@ export function ProteinStage({
   onScheme: (scheme: ProteinScheme) => void;
   onScreens: (id: string, on: boolean) => void;
   onRegister: () => void;
+  outboundSpecs: OutboundSpec[];
+  onOutbound: (specs: OutboundSpec[]) => void;
 }) {
   const panel = cloningPanel(drafts);
   const ids = panel.members.map((draft) => draft.id).sort();
@@ -111,6 +116,13 @@ export function ProteinStage({
       registered={registered}
       registerTitle={registerTitle}
       showRegister={step === 'con' && panel.members.length > 0}
+      outboundSpecs={outboundSpecs}
+      outboundBasis={proteinBasis({
+        drafts,
+        hostName: expression.host ? hostById(expression.host).name : '',
+        hostScale: expression.host ? hostById(expression.host).scale : '',
+      })}
+      onOutbound={onOutbound}
       onRegister={onRegister}
       onPublish={() => {
         const schemeNote = PROTEIN_SCHEMES.find((item) => item.id === scheme)?.note ?? '';
