@@ -22,7 +22,7 @@ import { KindSwitch } from './components/ProductKind';
 import { ProteinStage } from './components/ProteinStage';
 import { antibodyBasis } from './model/outbound';
 import { cloningPanel, newProteinDraft, proteinById, proteinRegister } from './model/proteins';
-import { completeWork, pauseWork, pickUp, setWorkStage } from './model/work';
+import { completeWork, pauseWork, pickUp, registrationWorkRequest, setWorkStage } from './model/work';
 import { screenSummary, toggleScreen } from './model/screens';
 import { PreferredSequences } from './components/PreferredSequences';
 import { VariableRegions } from './components/VariableRegions';
@@ -644,10 +644,37 @@ export default function App() {
     setPad(req?.drafts[0]?.design ?? EMPTY_DESIGN);
     setState((s) => ({
       ...s,
+      kind: 'antibody',
       activeRequestId: id,
       activePanelId: req?.panelId ?? s.activePanelId,
     }));
     if (req?.panelId) openPanel(req.panelId);
+  };
+  const openWorkItem = (id: string) => {
+    if (state.proteinExpressionRegistrations.some((record) => record.id === id)) {
+      setState((current) => ({ ...current, kind: 'protein', proteinStep: 'exp' }));
+      return;
+    }
+    if (state.expressionRegistrations.some((record) => record.id === id)) {
+      setState((current) => ({ ...current, kind: 'antibody', grain: 'exp' }));
+      return;
+    }
+    openRequestById(id);
+  };
+  const pickUpWork = (id: string) => {
+    const request = book.requests.find((item) => item.id === id);
+    if (request?.status === 'registered') {
+      setState((current) => ({ ...current, work: pickUp(current.work, request, current.workerId) }));
+      return;
+    }
+    const record =
+      state.proteinExpressionRegistrations.find((item) => item.id === id) ??
+      state.expressionRegistrations.find((item) => item.id === id);
+    if (!record) return;
+    setState((current) => ({
+      ...current,
+      work: pickUp(current.work, registrationWorkRequest(record), current.workerId),
+    }));
   };
   const railRows =
     grain === 'fmt'
@@ -908,6 +935,12 @@ export default function App() {
           }
           outboundSpecs={state.outboundSpecs}
           onOutbound={(outboundSpecs) => setState((current) => ({ ...current, outboundSpecs }))}
+          workerId={state.workerId}
+          work={state.work}
+          onWorker={(workerId) => setState((current) => ({ ...current, workerId }))}
+          onPickUp={pickUpWork}
+          onPause={(id) => setState((current) => ({ ...current, work: pauseWork(current.work, id, current.workerId) }))}
+          onDone={(id) => setState((current) => ({ ...current, work: completeWork(current.work, id, current.workerId) }))}
         />
       ) : (
       <>
@@ -1045,11 +1078,7 @@ export default function App() {
             workerId={state.workerId}
             work={state.work}
             onWorker={(workerId) => setState((current) => ({ ...current, workerId }))}
-            onPickUp={(id) => {
-              const request = book.requests.find((item) => item.id === id);
-              if (!request || request.status !== 'registered') return;
-              setState((current) => ({ ...current, work: pickUp(current.work, request, current.workerId) }));
-            }}
+            onPickUp={pickUpWork}
             onPause={(id) => setState((current) => ({ ...current, work: pauseWork(current.work, id, current.workerId) }))}
             onDone={(id) => setState((current) => ({ ...current, work: completeWork(current.work, id, current.workerId) }))}
           />
@@ -1483,23 +1512,19 @@ export default function App() {
           onOutbound={(outboundSpecs) => setState((current) => ({ ...current, outboundSpecs }))}
         />
       </div>
+      </>
+      )}
       <ProcessDock
         work={state.work}
         workerId={state.workerId}
-        onOpen={openRequestById}
-        onPickUp={(id) => {
-          const request = book.requests.find((item) => item.id === id);
-          if (!request || request.status !== 'registered') return;
-          setState((current) => ({ ...current, work: pickUp(current.work, request, current.workerId) }));
-        }}
+        onOpen={openWorkItem}
+        onPickUp={pickUpWork}
         onPause={(id) => setState((current) => ({ ...current, work: pauseWork(current.work, id, current.workerId) }))}
         onDone={(id) => setState((current) => ({ ...current, work: completeWork(current.work, id, current.workerId) }))}
         onStage={(id, stageId) =>
           setState((current) => ({ ...current, work: setWorkStage(current.work, id, current.workerId, stageId) }))
         }
       />
-      </>
-      )}
     </>
   );
 }
