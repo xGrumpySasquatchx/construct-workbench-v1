@@ -464,12 +464,14 @@ textarea.search{min-height:66px; resize:vertical; font-family:"IBM Plex Mono",mo
 .work-chip.paused{background:var(--warn-bg); color:var(--warn)}
 .work-chip.done{background:var(--tool); color:var(--ink-2)}
 .process-dock{flex:none; display:flex; flex-direction:column; margin:0 8px 8px; min-height:0; background:var(--card); border:1px solid var(--rule); border-radius:12px; overflow:hidden}
-.process-dock.is-folded{height:auto}
+.process-dock.is-folded,.process-dock.is-away{height:auto}
+.process-dock.is-popped{flex:1; height:100%; margin:0; border-radius:8px}
 .process-grip{flex:none; height:7px; cursor:row-resize; border:0; padding:0; background:transparent; position:relative}
 .process-grip::before{content:''; position:absolute; left:12px; right:12px; top:2px; height:3px; background:var(--rule); border-radius:99px}
 .process-grip:hover::before,.process-grip:focus-visible::before{background:var(--grain)}
 .process-dock .panel-h{border-radius:12px 12px 0 0}
-.process-dock.is-folded .panel-h{border-radius:12px}
+.process-dock.is-folded .panel-h,.process-dock.is-away .panel-h{border-radius:12px}
+.process-dock.is-popped .panel-h{border-radius:8px 8px 0 0}
 .process-body{flex:1; min-height:0; display:flex; flex-direction:column; gap:8px; padding:0 10px 10px; overflow:hidden}
 .process-tabs{display:flex; gap:0; border-bottom:1px solid var(--rule); flex:none}
 .process-tabs button{appearance:none; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--ink-2); font:inherit; font-size:12px; padding:6px 10px; cursor:pointer}
