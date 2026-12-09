@@ -9,6 +9,7 @@ import type {
   ProteinFamily,
   ProteinFeature,
   ProteinRole,
+  ReactomeAccession,
   ProteinScheme,
   ProteinSequenceRecord,
   ProteinUse,
@@ -729,6 +730,82 @@ export function applyProteinHit(draft: ProteinDraft, hit: ProteinLookupHit): Pro
   };
 }
 
+const UNIPROT_ACCESSION =
+  /^(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})$/;
+
+/** Entry page for a UniProt accession. Other ids, such as a workbench protein id, have no page. */
+export function uniProtEntryUrl(accession: string): string | null {
+  const id = accession.trim().toUpperCase();
+  if (!UNIPROT_ACCESSION.test(id)) return null;
+  return `https://www.uniprot.org/uniprotkb/${encodeURIComponent(id)}`;
+}
+
+const REACTOME_ACCESSION = /^R-[A-Z]{3}-\d+$/;
+
+/** Entry page for a Reactome stable id such as R-HSA-198175. */
+export function reactomeEntryUrl(id: string): string | null {
+  const stable = id.trim().toUpperCase();
+  if (!REACTOME_ACCESSION.test(stable)) return null;
+  return `https://reactome.org/content/detail/${encodeURIComponent(stable)}`;
+}
+
+function plainText(value: string): string {
+  return value.replace(/<[^>]*>/g, '');
+}
+
+function residueSpan(name: string): number {
+  const match = name.match(/\((\d+)-(\d+)\)/);
+  if (!match) return 0;
+  return Number(match[2]) - Number(match[1]);
+}
+
+/**
+ * The protein's own Reactome reference entity.
+ * A gene-name match wins. Otherwise the longest chain of this accession wins.
+ */
+export function readReactomeAccession(payload: unknown, accession: string, gene = ''): ReactomeAccession | null {
+  if (!payload || typeof payload !== 'object' || !uniProtEntryUrl(accession)) return null;
+  const groups = (payload as { results?: unknown }).results;
+  if (!Array.isArray(groups)) return null;
+  const wanted = accession.trim().toUpperCase();
+  const geneName = gene.split(',')[0]?.trim().toUpperCase() ?? '';
+  const candidates = groups.flatMap((group) => {
+    if (!group || typeof group !== 'object') return [];
+    const entries = (group as { entries?: unknown }).entries;
+    if (!Array.isArray(entries)) return [];
+    return entries.flatMap((value) => {
+      if (!value || typeof value !== 'object') return [];
+      const entry = value as { stId?: unknown; name?: unknown; exactType?: unknown; referenceIdentifier?: unknown };
+      const id = typeof entry.stId === 'string' ? entry.stId.trim().toUpperCase() : '';
+      const name = typeof entry.name === 'string' ? entry.name.trim() : '';
+      const reference = typeof entry.referenceIdentifier === 'string' ? plainText(entry.referenceIdentifier).toUpperCase() : '';
+      const kind = typeof entry.exactType === 'string' ? entry.exactType : '';
+      if (!reactomeEntryUrl(id) || !reference.includes(wanted)) return [];
+      if (kind !== 'ReferenceGeneProduct' && kind !== 'ReferenceIsoform') return [];
+      return [{ id, name }];
+    });
+  });
+  if (!candidates.length) return null;
+  const exact = geneName ? candidates.filter((item) => item.name.toUpperCase() === geneName) : [];
+  if (exact.length) return exact[0];
+  const prefixed = geneName ? candidates.filter((item) => item.name.toUpperCase().startsWith(geneName)) : [];
+  const pool = prefixed.length ? prefixed : candidates;
+  return pool.slice().sort((a, b) => residueSpan(b.name) - residueSpan(a.name) || a.name.length - b.name.length)[0];
+}
+
+export async function fetchReactomeAccession(accession: string, gene = ''): Promise<ReactomeAccession | null> {
+  if (!uniProtEntryUrl(accession)) return null;
+  const query = `uniprot:${accession.trim()}`;
+  const url = `https://reactome.org/ContentService/search/query?query=${encodeURIComponent(query)}&types=Protein&cluster=false`;
+  try {
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!response.ok) return null;
+    return readReactomeAccession(await response.json(), accession, gene);
+  } catch {
+    return null;
+  }
+}
+
 const UNIPROT_SEARCH = 'https://rest.uniprot.org/uniprotkb/search';
 const UNIPROT_FIELDS = [
   'accession',
@@ -846,7 +923,10 @@ export async function fetchUniProtEntry(accession: string): Promise<ProteinSeque
     return null;
   }
   if (!response.ok) return null;
-  return readUniProtEntry(await response.json());
+  const record = readUniProtEntry(await response.json());
+  if (!record) return null;
+  record.reactome = await fetchReactomeAccession(record.accession, record.gene);
+  return record;
 }
 
 function readUniProtEntry(entry: unknown): ProteinSequenceRecord | null {
@@ -896,6 +976,7 @@ function readUniProtEntry(entry: unknown): ProteinSequenceRecord | null {
     sequence,
     functionText,
     features: readUniProtFeatures(row, length),
+    reactome: null,
   };
 }
 

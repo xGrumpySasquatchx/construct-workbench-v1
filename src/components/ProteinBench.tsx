@@ -20,6 +20,7 @@ import {
 } from '../model/proteins';
 import type { ProteinDraft, ProteinFamily, ProteinScheme, ProteinSequenceRecord, ProteinUse } from '../model/types';
 import { ProteinSequenceViewer } from './ProteinSequenceViewer';
+import { AccessionLinks, ReactomeLink, UniProtLink, linkedDetail } from './UniProtLink';
 
 export function ProteinBench({
   drafts,
@@ -561,21 +562,33 @@ function ProteinLookup({
       {message ? <p className="sm">{message}</p> : null}
       {hits.length ? (
         <ul className="protein-hits">
-          {hits.map((hit) => (
-            <li key={hit.key}>
-              <button
-                type="button"
-                className="req-row"
-                disabled={picking === hit.key}
-                onClick={() => {
-                  void bringIn(hit);
-                }}
-              >
-                <span className="nm">{hit.title}</span>
-                <span className="sm">{picking === hit.key ? 'Bringing in every feature…' : hit.detail}</span>
-              </button>
-            </li>
-          ))}
+          {hits.map((hit) => {
+            const bringing = picking === hit.key;
+            const parts = linkedDetail(bringing ? '' : hit.detail);
+            return (
+              <li key={hit.key} className="protein-hit">
+                <button
+                  type="button"
+                  className="req-row"
+                  disabled={bringing}
+                  onClick={() => {
+                    void bringIn(hit);
+                  }}
+                >
+                  <span className="nm">{hit.title}</span>
+                  <span className="sm">
+                    {bringing
+                      ? 'Bringing in every feature…'
+                      : parts
+                          .filter((part) => !part.href)
+                          .map((part) => part.text)
+                          .join(' · ')}
+                  </span>
+                </button>
+                <AccessionLinks accession={hit.sequence?.accession ?? ''} reactome={hit.sequence?.reactome} />
+              </li>
+            );
+          })}
         </ul>
       ) : null}
     </form>
@@ -586,13 +599,22 @@ function BroughtSequence({ sequence }: { sequence: ProteinSequenceRecord }) {
   return (
     <dl className="infer-dl protein-facts">
       <div>
-        <dt>Accession</dt>
+        <dt>UniProt</dt>
         <dd>
-          {sequence.accession}
+          {sequence.accession ? <UniProtLink accession={sequence.accession} /> : null}
           {sequence.entryName ? ` · ${sequence.entryName}` : ''}
           {sequence.reviewed ? ' · Reviewed' : ' · Unreviewed'}
         </dd>
       </div>
+      {sequence.reactome ? (
+        <div>
+          <dt>Reactome</dt>
+          <dd>
+            <ReactomeLink id={sequence.reactome.id} />
+            {sequence.reactome.name ? ` · ${sequence.reactome.name}` : ''}
+          </dd>
+        </div>
+      ) : null}
       {sequence.gene ? (
         <div>
           <dt>Gene</dt>

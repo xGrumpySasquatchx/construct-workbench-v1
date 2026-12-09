@@ -147,6 +147,12 @@ body{margin:0; background:var(--paper); color:var(--ink);
 .protein-lookup .search{width:100%}
 .protein-reviewed{display:flex; align-items:center; gap:6px; font-size:12px}
 .protein-hits{list-style:none; margin:0; padding:0; border:1px solid var(--rule); border-radius:4px; max-height:280px; overflow:auto}
+.protein-hit{display:flex; align-items:center; gap:8px}
+.protein-hit .req-row,.gsv-ann-line > .req-row{flex:1; min-width:0; width:auto; border-bottom:0}
+.uniprot-link{color:var(--grain); font-family:"IBM Plex Mono",monospace; font-size:12px; white-space:nowrap}
+.uniprot-link:hover{text-decoration:underline}
+.accession-links{display:inline-flex; flex-wrap:wrap; gap:10px; align-items:baseline; flex:none}
+.accession-label{font-size:10px; letter-spacing:0.04em; text-transform:uppercase; color:var(--ink-3)}
 .protein-seq{font-family:"IBM Plex Mono",monospace; font-size:12px; line-height:1.45; overflow-wrap:anywhere}
 .protein-feature{display:block; font-size:13px; line-height:1.45}
 .gsv,.gsv-panel{display:flex; flex-direction:column; gap:8px; margin:16px 0}

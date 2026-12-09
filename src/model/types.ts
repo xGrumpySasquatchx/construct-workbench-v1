@@ -34,10 +34,18 @@ export interface ProteinFeature {
   note: string;
 }
 
+/** A Reactome reference entity for one protein. */
+export interface ReactomeAccession {
+  id: string;
+  name: string;
+}
+
 /** Sequence and metadata brought in from the registry or from UniProt. */
 export interface ProteinSequenceRecord {
   origin: 'internal' | 'uniprot';
   accession: string;
+  /** Reactome's reference entity for this protein, when Reactome has one. */
+  reactome?: ReactomeAccession | null;
   entryName: string;
   proteinName: string;
   gene: string;

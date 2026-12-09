@@ -2,6 +2,7 @@ import { EMPTY_EXPRESSION } from '../model/expression';
 import { keptScreens } from '../model/screens';
 import { emptySel } from '../model/selection';
 import { isOutboundSpec } from '../model/outbound';
+import { reactomeEntryUrl } from '../model/proteins';
 import { isPanelWork, isWorkerId } from '../model/work';
 import type {
   CodonMethod,
@@ -299,7 +300,14 @@ function readProteinSequence(value: unknown): ProteinSequenceRecord | null {
   ) {
     return null;
   }
-  return { ...record, features: readProteinFeatures(record.features) };
+  return { ...record, features: readProteinFeatures(record.features), reactome: readReactome(record.reactome) };
+}
+
+function readReactome(value: unknown): ProteinSequenceRecord['reactome'] {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as { id?: unknown; name?: unknown };
+  if (typeof row.id !== 'string' || typeof row.name !== 'string' || !reactomeEntryUrl(row.id)) return null;
+  return { id: row.id.trim().toUpperCase(), name: row.name };
 }
 
 function readProteinFeatures(value: unknown): ProteinFeature[] {

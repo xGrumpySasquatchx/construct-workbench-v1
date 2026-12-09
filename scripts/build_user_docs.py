@@ -367,7 +367,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("li", "Other engineered scaffolds: Fynomers, Knottins, and β-Hairpin mimetics."),
     (
         "p",
-        "Open a registered scaffold to read its card. Start a new protein from this copies that scaffold into a draft you can edit. On the draft, set the class, the therapeutic area, and a note. The therapeutic areas are targeted drug delivery, and receptor antagonism or ligand neutralization.",
+        "Open a registered scaffold to read its card. The UniProt label sits on the accession, and that accession is a link to the entry on UniProt. When Reactome has a reference entity for that protein, a Reactome label sits on that accession and the link opens the entry on Reactome. Start a new protein from this copies that scaffold into a draft you can edit. On the draft, set the class, the therapeutic area, and a note. The therapeutic areas are targeted drug delivery, and receptor antagonism or ligand neutralization.",
     ),
     (
         "p",
@@ -381,7 +381,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("li", "UniProt, by sequence, matches the full sequence. A fragment is found among proteins already stored here, not as a partial UniProt search."),
     (
         "p",
-        "One UniProt hit is copied onto the draft when you click Search, and its accession, metadata, and sequence appear under the draft fields. When several hits are listed, select the one to copy. Insulin, for example, arrives as accession P01308, entry INS_HUMAN, gene INS, organism Homo sapiens, and its amino-acid sequence, together with the features UniProt records for that entry. Delete the draft from the left column when you no longer need it.",
+        "One UniProt hit is copied onto the draft when you click Search, and its accession, metadata, and sequence appear under the draft fields. The UniProt label sits on the accession, and that accession opens the UniProt entry. When Reactome has a reference entity, the Reactome label sits on that accession and opens the Reactome entry. A search result lists those accessions the same way, beside the row that copies the hit. When several hits are listed, select the one to copy. Insulin, for example, arrives as UniProt accession P01308, entry INS_HUMAN, gene INS, organism Homo sapiens, and its amino-acid sequence, together with the features UniProt records for that entry. On the construct step, a panel protein uses the same UniProt and Reactome labels. Delete the draft from the left column when you no longer need it.",
     ),
     ("h1", "Read the sequence"),
     (

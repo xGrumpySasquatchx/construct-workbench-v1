@@ -56,6 +56,9 @@ import {
   proteinSearchText,
   searchInternalProteins,
   sequenceRows,
+  readReactomeAccession,
+  reactomeEntryUrl,
+  uniProtEntryUrl,
   uniProtHits,
 } from '../src/model/proteins';
 import { buildSlots, slotsFor } from '../src/model/slots';
@@ -1178,6 +1181,68 @@ check(
     aminoAcidSequence('DARPins') === null &&
     parsedInsulin.length === 2 &&
     parsedInsulin[0].accession === 'P01308' &&
+    uniProtEntryUrl('P01308') === 'https://www.uniprot.org/uniprotkb/P01308' &&
+    uniProtEntryUrl(' p01848 ') === 'https://www.uniprot.org/uniprotkb/P01848' &&
+    uniProtEntryUrl('PRT-001') === null &&
+    reactomeEntryUrl('R-HSA-198175') === 'https://reactome.org/content/detail/R-HSA-198175' &&
+    reactomeEntryUrl('P01848') === null &&
+    readReactomeAccession(
+      {
+        results: [
+          {
+            entries: [
+              {
+                stId: 'R-HSA-141723',
+                name: 'INS(25-54)',
+                exactType: 'ReferenceGeneProduct',
+                referenceIdentifier: 'UniProt:P01308',
+              },
+              {
+                stId: 'R-HSA-264893',
+                name: 'INS(25-110)',
+                exactType: 'ReferenceGeneProduct',
+                referenceIdentifier: '<span>UniProt:P01308</span>',
+              },
+              {
+                stId: 'R-HSA-200917',
+                name: 'FYN',
+                exactType: 'ReferenceGeneProduct',
+                referenceIdentifier: 'UniProt:P06241',
+              },
+            ],
+          },
+        ],
+      },
+      'P01308',
+      'INS',
+    )?.id === 'R-HSA-264893' &&
+    readReactomeAccession(
+      {
+        results: [
+          {
+            entries: [
+              {
+                stId: 'R-HSA-200917',
+                name: 'FYN',
+                exactType: 'ReferenceGeneProduct',
+                referenceIdentifier: 'UniProt:P06241',
+              },
+              {
+                stId: 'R-HSA-391821',
+                name: 'p-Y420-FYN',
+                exactType: 'ReferenceGeneProduct',
+                referenceIdentifier: 'UniProt:P06241',
+              },
+            ],
+          },
+        ],
+      },
+      'P06241',
+      'FYN',
+    )?.id === 'R-HSA-200917' &&
+    readReactomeAccession({ results: [] }, 'P58546', 'MTPN') === null &&
+    proteinById('PRT-001')?.example.reactome?.id === 'R-HSA-198175' &&
+    proteinById('PRT-003')?.example.reactome == null &&
     parsedInsulin[0].entryName === 'INS_HUMAN' &&
     parsedInsulin[0].gene === 'INS' &&
     parsedInsulin[0].organism === 'Homo sapiens' &&

@@ -3,7 +3,8 @@ import { ConstructScreens } from './ConstructScreens';
 import { proteinBuildList, proteinGaalCsv, proteinGaalJobs } from '../model/gaal';
 import type { OutboundBasis, OutboundSpec } from '../model/outbound';
 import { VendorHandoff } from './VendorHandoff';
-import { cloningPanel, PROTEIN_SCHEMES, chosenTranslation, proteinRoleLabel } from '../model/proteins';
+import { cloningPanel, PROTEIN_SCHEMES, chosenTranslation, proteinRoleLabel, uniProtEntryUrl } from '../model/proteins';
+import { AccessionLinks } from './UniProtLink';
 import { screenSummary } from '../model/screens';
 import type { ProteinDraft, ProteinScheme } from '../model/types';
 
@@ -110,16 +111,19 @@ export function ProteinConstruct({
                     const chosen = draft.sequence
                       ? chosenTranslation(draft.id, draft.sequence.sequence, draft.translationId)
                       : null;
+                    const accession = draft.sequence?.accession ?? '';
+                    const accessionLink = uniProtEntryUrl(accession);
                     return (
                       <li key={draft.id} className="gsv-ann-line">
                         <button type="button" className="req-row" onClick={() => onOpen(draft.id)}>
                           <span className="nm">{draft.name}</span>
                           <span className="sm">
                             {draft.id}
-                            {draft.sequence?.accession ? ` · ${draft.sequence.accession}` : ''} · {proteinRoleLabel(draft.role)}
+                            {accession && !accessionLink ? ` · ${accession}` : ''} · {proteinRoleLabel(draft.role)}
                             {chosen ? ` · ${chosen.category.name}${chosen.registration ? ` · string ${chosen.registration.n}` : ''}` : ''}
                           </span>
                         </button>
+                        <AccessionLinks accession={accession} reactome={draft.sequence?.reactome} />
                         <label className="protein-reviewed">
                           Parts
                           <input
