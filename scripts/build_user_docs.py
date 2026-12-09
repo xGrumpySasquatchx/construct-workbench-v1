@@ -166,7 +166,7 @@ def write_docx(path: Path, title: str, blocks: list[tuple[str, str]]) -> None:
 
 ANTIBODY: list[tuple[str, str]] = [
     ("title", "Antibody user guide"),
-    ("sub", "Construct Workbench, version 1  ·  1 November 2026"),
+    ("sub", "Construct Workbench, version 1  ·  9 December 2026"),
     (
         "p",
         "Use Antibody when the molecule is an antibody panel: a registered panel from Luma, or a panel you design in the workbench. The path runs from the request, through the chain and the construct, to expression, a recipe report, and a GaaL assembly job.",
@@ -178,7 +178,7 @@ ANTIBODY: list[tuple[str, str]] = [
     ("h1", "The screen"),
     (
         "p",
-        "Open the workbench and press Antibody. The window has three columns. The left column is the list you are working from. The center is the step you selected. The right column is the Viewer.",
+        "Open Construct Workbench and press Antibody. The window has three columns. The left column is the list you are working from. The center is the step you selected. The right column is the Viewer. Process Matrix & Time Estimator sits along the bottom in both Antibody and Protein.",
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
@@ -193,7 +193,7 @@ ANTIBODY: list[tuple[str, str]] = [
     ("li", "Chain lists each designed protein and the nucleotide string you want to build."),
     ("li", "Variable regions and Mutations appear only while a new panel is still being designed."),
     ("li", "Construct is how many plasmids you will express with."),
-    ("li", "Expression is the host, the codon table, and transient or stable production."),
+    ("li", "Expression is the host, the codon table, and production scenario. You can request Transient, Stable, or both."),
     (
         "p",
         "A registered panel already carries its chains and mutations, so Variable regions and Mutations stay off the header. They return when you start a new panel that does not yet have molecules. The numbers on Construct and Expression shift by two while those tabs are present. The Expression page itself stays marked Level 5.",
@@ -204,11 +204,15 @@ ANTIBODY: list[tuple[str, str]] = [
     ("li", "Search matches a request name or a panel UID."),
     ("li", "Drafts are panels you started here. Registered in Luma are panels already stored. The list leads with the newest. Search to reach an older panel."),
     ("li", "Working as chooses who is picking up work: C. Olsen, A. Chen, or M. Patel. Pick up on a registered panel assigns that panel to the person working now. Pause and Done stay with the person who holds it. A paused panel can be picked up again."),
-    ("li", "The panel along the bottom is Process Matrix & Time Estimator. Work Assignment is the first tab. It lists the same panels under Picked up, Paused, and Completed. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast. Pop out opens the panel in its own window; Dock back returns it."),
+    ("li", "The panel along the bottom is Process Matrix & Time Estimator. Work Assignment is the first tab. It lists the same panels under Picked up, Paused, and Completed. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast. Pop out opens the panel in its own window; Pop in returns it. While it is out, the main window keeps a placeholder with Focus and Pop in."),
     ("li", "Open a row to work on that panel. Delete a draft from its row when you no longer need it."),
     (
         "p",
         "Each panel, molecule, and chain has a UID. A grouped set of molecules is what receives the panel UID. Opening a registered panel reads the chains and mutations from the molecule in each well. You do not choose those again.",
+    ),
+    (
+        "p",
+        "Panel inference on Request shows Format, Chains, Stoichiometry, and host-fit cards for the open panel. There are no U1–U4 use-case buttons.",
     ),
     (
         "p",
@@ -267,6 +271,10 @@ ANTIBODY: list[tuple[str, str]] = [
         "Choose E. coli, Yeast (Pichia or S. cerevisiae), Insect (baculovirus, Sf9), Mammalian (CHO or HEK293), or Cell-free. The highlighted column is the one that will be registered. Choosing a host sets its codon table. Mammalian offers a human table for HEK293 and a CHO table.",
     ),
     ("h2", "3. Production scenario"),
+    (
+        "p",
+        "Production scenario is multi-select. A plain click selects one scenario. Shift-click adds or removes a scenario so Transient and Stable can both be requested. The Expression tab header shows the selection, for example Transient + Stable when both are on. The left rail’s Production scenario list uses the same click and shift-click rules.",
+    ),
     ("li", "Transient is many constructs, a small to moderate amount of each, and a fast turnaround. The DNA stays episomal. Expression peaks and then declines, and every batch is a new transfection."),
     ("li", "Stable is few constructs, large scale, and a slow turnaround. The cassette is maintained in the host, and a sequence change after that point starts the line again."),
     (
@@ -293,7 +301,7 @@ ANTIBODY: list[tuple[str, str]] = [
         "p",
         "Info shows the current selection and anything the panel asks you to check. When there is work to hand off, three actions sit at the bottom.",
     ),
-    ("li", "Register constructs appears on the Construct tab after you choose how many constructs to express with and that choice produces constructs. It stays off Request, Chain, Variable regions, Mutations, and Expression. On Construct it stays disabled until a target class, a host, a codon table, a codon method, and transient or stable are all set. Hover the button to see what is still missing. Registering the same constructs with the same choice again leaves the button on Registered."),
+    ("li", "Register constructs appears on the Construct tab after you choose how many constructs to express with and that choice produces constructs. It stays off Request, Chain, Variable regions, Mutations, and Expression. On Construct it stays disabled until a target class, a host, a codon table, a codon method, and at least one production scenario are all set. Hover the button to see what is still missing. Registering stores one EXP record per selected scenario. Registering the same constructs with the same scenarios again leaves the button on Registered."),
     ("li", "Copy build list puts a plain-text summary on the clipboard."),
     ("li", "Publish protein Report downloads a PDF recipe for the panel. The file name starts with protein-recipe and the panel id."),
     (
@@ -321,13 +329,13 @@ ANTIBODY: list[tuple[str, str]] = [
     ("li", "Open a registered panel, or press New and design the molecule."),
     ("li", "On Chain, check the nucleotide string for each region."),
     ("li", "On Construct, choose how many constructs to express with, then register them."),
-    ("li", "On Expression, set the class, the host, transient or stable, and the codon method."),
+    ("li", "On Expression, set the class, the host, Transient and/or Stable, and the codon method."),
     ("li", "In the Viewer, publish the recipe or copy the GaaL job."),
 ]
 
 PROTEIN: list[tuple[str, str]] = [
     ("title", "Protein user guide"),
-    ("sub", "Construct Workbench, version 1  ·  1 November 2026"),
+    ("sub", "Construct Workbench, version 1  ·  9 December 2026"),
     (
         "p",
         "Use Protein when the molecule is a receptor, a scaffold, or an antigen, rather than an antibody panel. You bring in a sequence, inspect it, place it on a cloning panel, choose the construct scheme, and set the expression strategy. The Viewer then publishes a recipe and copies a GaaL assembly job.",
@@ -339,7 +347,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("h1", "The screen"),
     (
         "p",
-        "Open the workbench and press Protein. The window has three columns. The left column is the protein list or the cloning panel, depending on the tab. The center is the step you selected. The right column is the Viewer.",
+        "Open Construct Workbench and press Protein. The window has three columns. The left column is the protein list or the cloning panel, depending on the tab. The center is the step you selected. The right column is the Viewer. Process Matrix & Time Estimator sits along the bottom, the same dock Antibody uses.",
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
@@ -352,7 +360,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("p", "Three tabs run across the top. The count under each name is where that step stands."),
     ("li", "Protein is the draft count, such as 1 draft."),
     ("li", "1 Construct shows how many proteins are on the cloning panel and their ratio, such as 1 · 1. It reads choose until a protein is on the panel."),
-    ("li", "2 Expression shows the production scenario and the host, and the number of expression registrations once you have stored one. It reads choose until a scenario or a host is set."),
+    ("li", "2 Expression shows the production scenario and the host, and the number of expression registrations once you have stored one. It reads choose until a scenario or a host is set. The scenario can be Transient, Stable, or both."),
     (
         "p",
         "A protein sequence already carries its chain and its annotations, so this path does not add variable-region or mutation tabs. Those belong to an antibody panel that is still being designed.",
@@ -426,8 +434,8 @@ PROTEIN: list[tuple[str, str]] = [
     ),
     ("p", "The left column on Expression mirrors Antibody request pick-up for stored protein registrations."),
     ("li", "Working as chooses who is picking up work: C. Olsen, A. Chen, or M. Patel."),
-    ("li", "Registered lists each EXP registration. Pick up assigns that registration to the person working now. Pause and Done stay with the person who holds it. A paused registration can be picked up again."),
-    ("li", "The panel along the bottom is Process Matrix & Time Estimator, the same dock Antibody uses. Work Assignment lists picked-up, paused, and completed work. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast. Pop out opens the panel in its own window; Dock back returns it."),
+    ("li", "Registered lists each EXP registration. Pick up assigns that registration to the person working now. Pause and Done stay with the person who holds it. A paused registration can be picked up again. The shared work queue also includes Antibody request panels, so Process Matrix & Time Estimator shows both kinds of work."),
+    ("li", "The panel along the bottom is Process Matrix & Time Estimator, the same dock Antibody uses. Work Assignment is the first tab. It lists picked-up, paused, and completed work. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast. Pop out opens the panel in its own window; Pop in returns it. While it is out, the main window keeps a placeholder with Focus and Pop in."),
     ("h2", "1. Target protein class"),
     ("li", "Soluble, secreted."),
     ("li", "Soluble, intracellular."),
@@ -438,6 +446,10 @@ PROTEIN: list[tuple[str, str]] = [
         "Choose E. coli, Yeast (Pichia or S. cerevisiae), Insect (baculovirus, Sf9), Mammalian (CHO or HEK293), or Cell-free. The highlighted column is the one that will be registered. Choosing a host updates the codon table. Mammalian offers a human table for HEK293 and a CHO table.",
     ),
     ("h2", "3. Production scenario"),
+    (
+        "p",
+        "Production scenario is multi-select, matching Antibody. A plain click selects one scenario. Shift-click adds or removes a scenario so Transient and Stable can both be requested. The Expression tab header shows the selection, for example Transient + Stable when both are on. The left rail’s Production scenario list uses the same click and shift-click rules.",
+    ),
     ("li", "Transient is many constructs, a small to moderate amount of each, and a fast turnaround."),
     ("li", "Stable is few constructs, large scale, and a slow turnaround."),
     (
@@ -460,7 +472,7 @@ PROTEIN: list[tuple[str, str]] = [
     ),
     ("h2", "Info"),
     ("p", "Info summarizes the cloning panel: how many proteins, the ratio, the scheme, and each protein’s id, role, and parts. It also states that no destination backbone is registered, and it lists the expression lines you have set, including any EXP registration."),
-    ("li", "Register constructs appears on the Construct tab once a protein is on the cloning panel. It stays off the Protein and Expression tabs. On Construct it stays disabled until a target class, an expression system, a codon table, a codon strategy, and transient or stable are all set. Hover the button to see what is still missing. The same proteins with the same expression choice stay Registered and are not stored twice."),
+    ("li", "Register constructs appears on the Construct tab once a protein is on the cloning panel. It stays off the Protein and Expression tabs. On Construct it stays disabled until a target class, an expression system, a codon table, a codon strategy, and at least one production scenario are all set. Hover the button to see what is still missing. Registering stores one EXP record per selected scenario. The same proteins with the same scenarios stay Registered and are not stored twice."),
     ("li", "Copy build list puts a plain-text summary of the panel, the scheme, and the expression lines on the clipboard."),
     ("li", "Publish protein Report downloads a PDF named protein-recipe, followed by the panel id. The report is titled Protein Recipe Report. It lists the scheme, the ratio, each protein’s id, name, accession, role, parts, and translation, the backbone note, and the expression lines."),
     (
@@ -482,7 +494,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("li", "Search UniProt or the proteins already stored here, and select the hit."),
     ("li", "Read the sequence. Check the preferred translation. Set the cloning role and the parts, then add it to the cloning panel."),
     ("li", "On Construct, choose one co-transfection or one plasmid per protein, then register the constructs."),
-    ("li", "On Expression, set the class, the host, transient or stable, and the codon method."),
+    ("li", "On Expression, set the class, the host, Transient and/or Stable, and the codon method."),
     ("li", "In the Viewer, publish the recipe or copy the GaaL job."),
 ]
 
