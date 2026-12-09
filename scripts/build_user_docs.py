@@ -1,12 +1,20 @@
 #!/usr/bin/env python3
-"""Write the Antibody and Protein user guides as Word documents."""
+"""Write the Antibody and Protein user guides as Word documents.
 
+Writes to docs/ (repo) and public/docs/ (Vite → GitHub Pages) so downloads are
+real .docx binaries, not a Pages 404 HTML page saved with a .docx name.
+"""
+
+import shutil
+import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs"
+PUBLIC_OUT = ROOT / "public" / "docs"
 
 CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -15,7 +23,10 @@ CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
   <Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>
+  <Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>
+  <Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>
   <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
 </Types>
 """
 
@@ -23,6 +34,7 @@ RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
   <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
 </Relationships>
 """
 
@@ -30,6 +42,8 @@ DOC_RELS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
   <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/numbering" Target="numbering.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>
+  <Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>
 </Relationships>
 """
 
@@ -80,7 +94,10 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
   <w:style w:type="paragraph" w:styleId="ListBullet">
     <w:name w:val="List Bullet"/>
     <w:basedOn w:val="Normal"/>
-    <w:pPr><w:ind w:left="720" w:hanging="360"/><w:spacing w:after="60"/></w:pPr>
+    <w:pPr>
+      <w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>
+      <w:ind w:left="720" w:hanging="360"/><w:spacing w:after="60"/>
+    </w:pPr>
   </w:style>
 </w:styles>
 """
@@ -88,24 +105,60 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 NUMBERING = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:abstractNum w:abstractNumId="0">
+    <w:nsid w:val="1A2B3C4D"/>
     <w:multiLevelType w:val="hybridMultilevel"/>
+    <w:tmpl w:val="1A2B3C4D"/>
     <w:lvl w:ilvl="0">
       <w:start w:val="1"/>
       <w:numFmt w:val="bullet"/>
       <w:lvlText w:val="•"/>
       <w:lvlJc w:val="left"/>
       <w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr>
-      <w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/></w:rPr>
+      <w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol" w:hint="default"/></w:rPr>
     </w:lvl>
   </w:abstractNum>
   <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
 </w:numbering>
 """
 
+SETTINGS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:zoom w:percent="100"/>
+  <w:defaultTabStop w:val="720"/>
+  <w:compat>
+    <w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>
+  </w:compat>
+</w:settings>
+"""
+
+FONT_TABLE = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:fonts xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:font w:name="Calibri">
+    <w:panose1 w:val="020F0502020204030204"/>
+    <w:charset w:val="00"/>
+    <w:family w:val="swiss"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
+  <w:font w:name="Symbol">
+    <w:panose1 w:val="05050102010706020507"/>
+    <w:charset w:val="02"/>
+    <w:family w:val="roman"/>
+    <w:pitch w:val="variable"/>
+  </w:font>
+</w:fonts>
+"""
+
+APP_PROPS = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+  <Application>Construct Workbench</Application>
+  <AppVersion>1.0000</AppVersion>
+</Properties>
+"""
+
 
 def core(title: str) -> str:
     return f"""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/">
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <dc:title>{escape(title)}</dc:title>
   <dc:subject>Construct Workbench, version 1</dc:subject>
   <dc:creator>Construct Workbench</dc:creator>
@@ -119,7 +172,7 @@ def paragraph(text: str, style: str | None = None, bullet: bool = False) -> str:
     if style:
         props.append(f'<w:pStyle w:val="{style}"/>')
     if bullet:
-        props.append("<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>")
+        props.append('<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>')
     ppr = f"<w:pPr>{''.join(props)}</w:pPr>" if props else ""
     return f'<w:p>{ppr}<w:r><w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p>'
 
@@ -147,21 +200,50 @@ def document(blocks: list[tuple[str, str]]) -> str:
     )
     return (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
         f"<w:body>{''.join(body)}</w:body></w:document>"
     )
 
 
+def _put(archive: zipfile.ZipFile, name: str, content: str) -> None:
+    """Write UTF-8 XML bytes with a deterministic timestamp (Word-friendly ZIP)."""
+    info = zipfile.ZipInfo(filename=name, date_time=(2026, 12, 9, 12, 0, 0))
+    info.compress_type = zipfile.ZIP_DEFLATED
+    info.create_system = 0  # MS-DOS / Windows
+    archive.writestr(info, content.encode("utf-8"))
+
+
 def write_docx(path: Path, title: str, blocks: list[tuple[str, str]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("[Content_Types].xml", CONTENT_TYPES)
-        archive.writestr("_rels/.rels", RELS)
-        archive.writestr("word/_rels/document.xml.rels", DOC_RELS)
-        archive.writestr("word/styles.xml", STYLES)
-        archive.writestr("word/numbering.xml", NUMBERING)
-        archive.writestr("word/document.xml", document(blocks))
-        archive.writestr("docProps/core.xml", core(title))
+    with zipfile.ZipFile(path, "w") as archive:
+        _put(archive, "[Content_Types].xml", CONTENT_TYPES)
+        _put(archive, "_rels/.rels", RELS)
+        _put(archive, "docProps/core.xml", core(title))
+        _put(archive, "docProps/app.xml", APP_PROPS)
+        _put(archive, "word/document.xml", document(blocks))
+        _put(archive, "word/_rels/document.xml.rels", DOC_RELS)
+        _put(archive, "word/styles.xml", STYLES)
+        _put(archive, "word/numbering.xml", NUMBERING)
+        _put(archive, "word/settings.xml", SETTINGS)
+        _put(archive, "word/fontTable.xml", FONT_TABLE)
+    raw = path.read_bytes()
+    if raw[:2] != b"PK":
+        raise RuntimeError(f"{path} is not a ZIP/DOCX package")
+    with zipfile.ZipFile(path) as check:
+        bad = check.testzip()
+        if bad is not None:
+            raise RuntimeError(f"{path} failed zip integrity on {bad}")
+        required = {
+            "[Content_Types].xml",
+            "word/document.xml",
+            "docProps/core.xml",
+            "docProps/app.xml",
+            "word/settings.xml",
+        }
+        missing = required - set(check.namelist())
+        if missing:
+            raise RuntimeError(f"{path} missing parts: {sorted(missing)}")
 
 
 ANTIBODY: list[tuple[str, str]] = [
@@ -499,11 +581,52 @@ PROTEIN: list[tuple[str, str]] = [
 ]
 
 
+def normalize_with_libreoffice(path: Path) -> bool:
+    """Round-trip through LibreOffice when available so Microsoft Word opens reliably."""
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if not soffice:
+        return False
+    with tempfile.TemporaryDirectory(prefix="cw-docx-") as tmp:
+        tmp_dir = Path(tmp)
+        subprocess.run(
+            [soffice, "--headless", "--convert-to", "docx", "--outdir", str(tmp_dir), str(path)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        converted = tmp_dir / path.name
+        if not converted.is_file() or converted.read_bytes()[:2] != b"PK":
+            raise RuntimeError(f"LibreOffice did not produce a valid docx for {path.name}")
+        shutil.copy2(converted, path)
+    return True
+
+
+def publish(path: Path) -> None:
+    PUBLIC_OUT.mkdir(parents=True, exist_ok=True)
+    public_path = PUBLIC_OUT / path.name
+    shutil.copy2(path, public_path)
+    print(f"wrote {path}")
+    print(f"wrote {public_path}")
+
+
 def main() -> None:
-    write_docx(OUT / "Antibody-user.docx", "Antibody user guide", ANTIBODY)
-    write_docx(OUT / "Protein-user.docx", "Protein user guide", PROTEIN)
-    print(f"wrote {OUT / 'Antibody-user.docx'}")
-    print(f"wrote {OUT / 'Protein-user.docx'}")
+    antibody = OUT / "Antibody-user.docx"
+    protein = OUT / "Protein-user.docx"
+    write_docx(antibody, "Antibody user guide", ANTIBODY)
+    write_docx(protein, "Protein user guide", PROTEIN)
+    for path in (antibody, protein):
+        if normalize_with_libreoffice(path):
+            print(f"normalized {path} with LibreOffice")
+        else:
+            print(f"skipped LibreOffice normalize for {path.name} (soffice not found)")
+        # Re-check after optional normalize.
+        if path.read_bytes()[:2] != b"PK":
+            raise RuntimeError(f"{path} is not a ZIP/DOCX package after write")
+        with zipfile.ZipFile(path) as check:
+            bad = check.testzip()
+            if bad is not None:
+                raise RuntimeError(f"{path} failed zip integrity on {bad}")
+        publish(path)
 
 
 if __name__ == "__main__":
