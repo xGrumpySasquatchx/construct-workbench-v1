@@ -1,0 +1,2 @@
+# Keep Word user guides as binary so clone/checkout never rewrites EOL inside the ZIP.
+*.docx binary
