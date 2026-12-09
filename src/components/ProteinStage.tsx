@@ -25,6 +25,7 @@ import type {
   ProteinScheme,
   ProteinStep,
 } from '../model/types';
+import type { PanelWork } from '../model/work';
 
 function expressionLines(plan: ExpressionPlan, registrations: ExpressionRegistration[]): string[] {
   return [
@@ -66,6 +67,12 @@ export function ProteinStage({
   onRegister,
   outboundSpecs,
   onOutbound,
+  workerId,
+  work,
+  onWorker,
+  onPickUp,
+  onPause,
+  onDone,
 }: {
   drafts: ProteinDraft[];
   activeId: string | null;
@@ -93,6 +100,12 @@ export function ProteinStage({
   onRegister: () => void;
   outboundSpecs: OutboundSpec[];
   onOutbound: (specs: OutboundSpec[]) => void;
+  workerId: string;
+  work: PanelWork[];
+  onWorker: (id: string) => void;
+  onPickUp: (id: string) => void;
+  onPause: (id: string) => void;
+  onDone: (id: string) => void;
 }) {
   const panel = cloningPanel(drafts);
   const ids = panel.members.map((draft) => draft.id).sort();
@@ -211,6 +224,13 @@ export function ProteinStage({
             onTarget={(targetClass) => onExpression({ ...expression, targetClass })}
             onHost={setHost}
             onModes={(modes) => onExpression({ ...expression, modes })}
+            registrations={registrations}
+            workerId={workerId}
+            work={work}
+            onWorker={onWorker}
+            onPickUp={onPickUp}
+            onPause={onPause}
+            onDone={onDone}
           />
           <ExpressionBench
             plan={expression}

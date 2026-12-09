@@ -11,7 +11,14 @@ import { EMPTY_DESIGN, designForFormat, fvForWell, joinCTerm, matchFormat, remov
 import { classifyFormat, constructSchemes, constructsProduced, polypeptides, rankConstructs } from '../src/model/inference';
 import { levelSteps, showDesignSteps } from '../src/model/levels';
 import { bottleneck, remainingTargets, STAGES } from '../src/model/process';
-import { completeWork, lotsFromWork, pauseWork, pickUp, setWorkStage } from '../src/model/work';
+import {
+  completeWork,
+  lotsFromWork,
+  pauseWork,
+  pickUp,
+  registrationWorkRequest,
+  setWorkStage,
+} from '../src/model/work';
 import { CRO_VENDORS, antibodyBasis, applyCoa, chainRole, openSpec } from '../src/model/outbound';
 import { chainRegions, characterizedTranslations, insertsOf, nucleotideTranslations, rankTone, registeredStrings, translateDna } from '../src/model/sequences';
 import { cellOutline, lattice } from '../src/model/glyph';
@@ -1537,6 +1544,21 @@ check(
 
 const claimRequest = { id: 'REQ-005', name: 'IgG mAb', panelId: 'PN-005', drafts: [{ id: 'a' }, { id: 'b' }] };
 const when = new Date('2026-12-08T15:00:00Z');
+const proteinClaim = registrationWorkRequest({
+  id: 'EXP-001',
+  inserts: ['TCR design', 'DARPin design'],
+  vectorIds: ['PRT-R001', 'PRT-R002'],
+});
+let proteinWork = pickUp([], proteinClaim, 'c-olsen', when);
+check(
+  'a protein expression registration picks up like a registered panel',
+  proteinWork.length === 1 &&
+    proteinWork[0].requestId === 'EXP-001' &&
+    proteinWork[0].panelId === 'EXP-001' &&
+    proteinWork[0].name === 'TCR design + DARPin design' &&
+    proteinWork[0].wells === 2 &&
+    proteinWork[0].assigneeId === 'c-olsen',
+);
 let claimed = pickUp([], claimRequest, 'c-olsen', when);
 check(
   'picking up a panel assigns it to the person working now',

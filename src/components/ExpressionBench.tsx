@@ -8,6 +8,7 @@ import {
   TARGET_CLASSES,
   codonTableName,
   hostById,
+  scenarioById,
   targetFit,
   toggleExpressionMode,
   type FitRate,
@@ -20,6 +21,7 @@ import type {
   HostId,
   TargetClass,
 } from '../model/types';
+import { TEAM, workStatusLabel, workerName, type PanelWork } from '../model/work';
 
 function Rate({ rate, note }: { rate: FitRate; note?: string }) {
   const label = rate === 'good' ? 'Good' : rate === 'moderate' ? 'Moderate' : 'Poor';
@@ -40,6 +42,14 @@ export function ExpressionRail({
   onTarget,
   onHost,
   onModes,
+  registrations,
+  workerId,
+  work,
+  onWorker,
+  onOpenRegistration,
+  onPickUp,
+  onPause,
+  onDone,
 }: {
   plan: ExpressionPlan;
   expanded: boolean;
@@ -49,7 +59,17 @@ export function ExpressionRail({
   onTarget: (target: TargetClass) => void;
   onHost: (host: HostId) => void;
   onModes: (modes: ExpressionMode[]) => void;
+  /** When set with work handlers, the rail mirrors Antibody request pick-up for stored registrations. */
+  registrations?: ExpressionRegistration[];
+  workerId?: string;
+  work?: PanelWork[];
+  onWorker?: (id: string) => void;
+  onOpenRegistration?: (id: string) => void;
+  onPickUp?: (id: string) => void;
+  onPause?: (id: string) => void;
+  onDone?: (id: string) => void;
 }) {
+  const showWork = Boolean(registrations && workerId != null && work && onWorker && onPickUp);
   return (
     <aside className={`panel rail${expanded ? '' : ' is-folded'}`} aria-label="Expression">
       <div className="panel-h" onClick={expanded ? undefined : onFold}>
@@ -87,6 +107,73 @@ export function ExpressionRail({
               </button>
             ))}
           </div>
+          {showWork ? (
+            <>
+              <div className="work-as">
+                <label>
+                  Working as
+                  <select aria-label="Working as" value={workerId} onChange={(event) => onWorker?.(event.target.value)}>
+                    {TEAM.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <div className="src-folder">
+                <div className="src-head" style={{ cursor: 'default' }}>
+                  <span className="src-name">Registered</span>
+                  <span className="src-n">{registrations!.length}</span>
+                </div>
+                {registrations!.length ? (
+                  registrations!.map((record) => {
+                    const item = work!.find((entry) => entry.requestId === record.id);
+                    const mine = Boolean(item && item.assigneeId === workerId);
+                    const title = record.inserts.filter(Boolean).join(' + ') || record.id;
+                    return (
+                      <div key={record.id} className="req-line">
+                        <button
+                          type="button"
+                          className="req-row"
+                          onClick={() => onOpenRegistration?.(record.id)}
+                        >
+                          <span className="nm">{title}</span>
+                          <span className="sm">
+                            {record.id} · {scenarioById(record.mode).name} · {hostById(record.host).name}
+                          </span>
+                          {item ? (
+                            <span className={`work-chip ${item.status}`}>
+                              {workStatusLabel(item.status)} · {workerName(item.assigneeId)}
+                            </span>
+                          ) : null}
+                        </button>
+                        <div className="req-work">
+                          {!item || item.status === 'paused' ? (
+                            <button type="button" className="btn sm" onClick={() => onPickUp?.(record.id)}>
+                              Pick up
+                            </button>
+                          ) : null}
+                          {item && item.status === 'assigned' && mine && onPause ? (
+                            <button type="button" className="btn sm" onClick={() => onPause(record.id)}>
+                              Pause
+                            </button>
+                          ) : null}
+                          {item && item.status !== 'done' && mine && onDone ? (
+                            <button type="button" className="btn sm" onClick={() => onDone(record.id)}>
+                              Done
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="src-empty">Register constructs from the Viewer to pick them up here.</div>
+                )}
+              </div>
+            </>
+          ) : null}
           <div className="src-folder">
             <div className="src-head" style={{ cursor: 'default' }}>
               <span className="src-name">Expression system</span>

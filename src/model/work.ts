@@ -32,6 +32,20 @@ export interface WorkRequest {
   drafts: { id: string }[];
 }
 
+/** Map a stored expression registration onto the same pick-up shape as a Luma panel. */
+export function registrationWorkRequest(record: {
+  id: string;
+  inserts: string[];
+  vectorIds: string[];
+}): WorkRequest {
+  return {
+    id: record.id,
+    name: record.inserts.filter(Boolean).join(' + ') || record.id,
+    panelId: record.id,
+    drafts: record.vectorIds.map((id) => ({ id })),
+  };
+}
+
 const WORK_STATUS: WorkStatus[] = ['assigned', 'paused', 'done'];
 
 export function isWorkerId(id: string): id is WorkerId {
