@@ -492,7 +492,7 @@ export const STATUS_LABEL: Record<StageStatus, string> = {
 };
 
 export const TAB_LABEL: Record<PepTab, string> = {
-  assignment: 'Assignment',
+  assignment: 'Work Assignment',
   matrix: 'Process Matrix',
   tracker: 'Live Tracker',
   capacity: 'Capacity',
@@ -501,6 +501,6 @@ export const TAB_LABEL: Record<PepTab, string> = {
 export const TAB_TIP: Record<PepTab, string> = {
   assignment: 'Who picked up each registered panel, and whether that work is in progress, paused, or finished.',
   matrix: 'One row per pipeline stage. Load is molecules on panels that have been picked up and are sitting at that stage.',
-  tracker: 'Baseline and forecast for the selected panel. The current stage comes from the assignment.',
+  tracker: 'Baseline and forecast for the selected panel. The current stage comes from the work assignment.',
   capacity: 'Weekly throughput from batch size and cycle time. Targets planned are molecules on panels that have not reached storage.',
 };

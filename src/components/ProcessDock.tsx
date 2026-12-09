@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
   STAGES,
   STATUS_LABEL,
@@ -26,6 +27,53 @@ import { lotsFromWork, workStatusLabel, workerName, type PanelWork, type WorkSta
 const TABS: PepTab[] = ['assignment', 'matrix', 'tracker', 'capacity'];
 const HEIGHT_KEY = 'protein-chain-workbench-v3-process';
 const HEIGHT_DEFAULT = 300;
+const DOCK_TITLE = 'Process Matrix & Time Estimator';
+const POPOUT_NAME = 'construct-workbench-process-dock';
+
+function copyDocumentStyles(source: Document, target: Document) {
+  const theme = source.documentElement.getAttribute('data-theme');
+  if (theme) target.documentElement.setAttribute('data-theme', theme);
+  else target.documentElement.removeAttribute('data-theme');
+
+  const seen = new Set<string>();
+  for (const node of source.head.querySelectorAll('link[rel="stylesheet"], style')) {
+    const clone = node.cloneNode(true) as HTMLElement;
+    const key =
+      clone.tagName === 'LINK'
+        ? `link:${(clone as HTMLLinkElement).href}`
+        : `style:${clone.textContent?.slice(0, 120) ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    target.head.appendChild(clone);
+  }
+
+  for (const sheet of Array.from(source.styleSheets)) {
+    const href = sheet.href;
+    if (href) {
+      if (seen.has(`link:${href}`)) continue;
+      const link = target.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      target.head.appendChild(link);
+      seen.add(`link:${href}`);
+      continue;
+    }
+    try {
+      const css = Array.from(sheet.cssRules)
+        .map((rule) => rule.cssText)
+        .join('\n');
+      if (!css) continue;
+      const key = `style:${css.slice(0, 120)}`;
+      if (seen.has(key)) continue;
+      const style = target.createElement('style');
+      style.textContent = css;
+      target.head.appendChild(style);
+      seen.add(key);
+    } catch {
+      /* cross-origin sheet without a usable href */
+    }
+  }
+}
 
 const COLUMN: { status: WorkStatus; title: string; empty: string }[] = [
   { status: 'assigned', title: 'Picked up', empty: 'No one has picked up a panel.' },
@@ -67,6 +115,9 @@ export function ProcessDock({
   const [rework, setRework] = useState<Record<string, Record<number, string>>>({});
   const [targetOverride, setTargetOverride] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [popped, setPopped] = useState(false);
+  const [popMount, setPopMount] = useState<HTMLElement | null>(null);
+  const popWindowRef = useRef<Window | null>(null);
 
   useEffect(() => {
     try {
@@ -75,6 +126,74 @@ export function ProcessDock({
       /* private mode or quota */
     }
   }, [height]);
+
+  useEffect(() => {
+    return () => {
+      const win = popWindowRef.current;
+      if (win && !win.closed) win.close();
+      popWindowRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!popped) return;
+    const id = window.setInterval(() => {
+      const win = popWindowRef.current;
+      if (!win || win.closed) {
+        popWindowRef.current = null;
+        setPopMount(null);
+        setPopped(false);
+      }
+    }, 400);
+    return () => window.clearInterval(id);
+  }, [popped]);
+
+  function dockBack() {
+    const win = popWindowRef.current;
+    popWindowRef.current = null;
+    setPopMount(null);
+    setPopped(false);
+    if (win && !win.closed) win.close();
+  }
+
+  function popOut() {
+    const existing = popWindowRef.current;
+    if (existing && !existing.closed) {
+      existing.focus();
+      return;
+    }
+
+    const win = window.open(
+      '',
+      POPOUT_NAME,
+      'popup=yes,width=1180,height=760,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes',
+    );
+    if (!win) return;
+
+    win.document.open();
+    win.document.write('<!doctype html><html><head><meta charset="UTF-8" /></head><body></body></html>');
+    win.document.close();
+    win.document.title = DOCK_TITLE;
+    copyDocumentStyles(document, win.document);
+    win.document.body.style.margin = '0';
+    win.document.body.style.background = 'var(--paper)';
+    win.document.body.style.color = 'var(--ink)';
+    win.document.body.style.overflow = 'hidden';
+    win.document.body.style.height = '100%';
+    win.document.documentElement.style.height = '100%';
+
+    const mount = win.document.createElement('div');
+    mount.id = 'process-dock-popout';
+    mount.style.cssText =
+      'position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;padding:8px;box-sizing:border-box;';
+    win.document.body.appendChild(mount);
+
+    popWindowRef.current = win;
+    setPopMount(mount);
+    setPopped(true);
+    setOpen(true);
+    win.focus();
+  }
 
   const lots = useMemo(() => lotsFromWork(work), [work]);
   const occupancy = useMemo(() => occupancyByStage(lots), [lots]);
@@ -138,13 +257,13 @@ export function ProcessDock({
     onOpen(requestId);
   }
 
-  return (
+  const panel = (
     <section
-      className={`process-dock${open ? '' : ' is-folded'}`}
-      style={open ? { height } : undefined}
-      aria-label="Protein Expression – Process Matrix & Time Estimator"
+      className={`process-dock${open || popped ? '' : ' is-folded'}${popped ? ' is-popped' : ''}`}
+      style={!popped && open ? { height } : undefined}
+      aria-label={DOCK_TITLE}
     >
-      {open ? (
+      {open && !popped ? (
         <button
           type="button"
           className="process-grip"
@@ -155,17 +274,33 @@ export function ProcessDock({
         />
       ) : null}
       <div className="panel-h">
-        <h2>Protein Expression – Process Matrix & Time Estimator</h2>
+        <h2>{DOCK_TITLE}</h2>
         <div className="panel-h-act">
           <span className="sm">
             {picked} picked up · {paused} paused · {done} completed
           </span>
-          <button className="btn sm" type="button" onClick={() => setOpen((value) => !value)}>
-            {open ? 'Hide' : 'Show'}
-          </button>
+          {popped ? (
+            <button className="btn sm" type="button" onClick={dockBack} title="Return this panel to the main window">
+              Dock back
+            </button>
+          ) : (
+            <>
+              <button
+                className="btn sm"
+                type="button"
+                onClick={popOut}
+                title="Open Process Matrix & Time Estimator in its own window"
+              >
+                Pop out
+              </button>
+              <button className="btn sm" type="button" onClick={() => setOpen((value) => !value)}>
+                {open ? 'Hide' : 'Show'}
+              </button>
+            </>
+          )}
         </div>
       </div>
-      {open ? (
+      {open || popped ? (
         <div className="process-body">
           <div className="process-tabs" role="tablist" aria-label="Expression and purification views">
             {TABS.map((id) => (
@@ -231,6 +366,30 @@ export function ProcessDock({
       ) : null}
     </section>
   );
+
+  if (popped && popMount) {
+    return (
+      <>
+        <section className="process-dock is-away" aria-label={`${DOCK_TITLE} (popped out)`}>
+          <div className="panel-h">
+            <h2>{DOCK_TITLE}</h2>
+            <div className="panel-h-act">
+              <span className="sm">Open in another window</span>
+              <button className="btn sm" type="button" onClick={() => popWindowRef.current?.focus()}>
+                Focus
+              </button>
+              <button className="btn sm" type="button" onClick={dockBack}>
+                Dock back
+              </button>
+            </div>
+          </div>
+        </section>
+        {createPortal(panel, popMount)}
+      </>
+    );
+  }
+
+  return panel;
 }
 
 function AssignmentTab({
