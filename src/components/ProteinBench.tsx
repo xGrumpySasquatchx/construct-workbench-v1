@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import {
   PROTEIN_FAMILIES,
   PROTEIN_SCHEMES,
   PROTEIN_USES,
   PROTEINS,
   aminoAcidSequence,
+  annotationsFromSequence,
   applyProteinHit,
   cloningPanel,
   familyLabel,
@@ -259,6 +260,7 @@ function ProteinRail({
 }
 
 function RegisteredProtein({ protein, onNew }: { protein: ProteinRecord; onNew: () => void }) {
+  const viewer = useMemo(() => catalogViewerDraft(protein), [protein]);
   return (
     <>
       <p className="mono">{protein.id}</p>
@@ -278,24 +280,8 @@ function RegisteredProtein({ protein, onNew }: { protein: ProteinRecord; onNew: 
         </div>
       </dl>
       <BroughtSequence sequence={protein.example} />
-      {protein.example.features.length ? (
-        <dl className="infer-dl protein-facts">
-          <div>
-            <dt>Features</dt>
-            <dd>
-              {protein.example.features.map((feature) => (
-                <span
-                  key={`${feature.type}:${feature.name}:${feature.start}:${feature.end}`}
-                  className="protein-feature"
-                >
-                  {feature.name && feature.name !== feature.type ? `${feature.type} · ${feature.name}` : feature.type}
-                  {' · '}
-                  {feature.start}–{feature.end}
-                </span>
-              ))}
-            </dd>
-          </div>
-        </dl>
+      {viewer.sequence ? (
+        <ProteinSequenceViewer key={protein.id} draft={viewer} onChange={() => {}} readOnly />
       ) : null}
       <div className="req-actions">
         <button className="btn primary" type="button" onClick={onNew}>
@@ -304,6 +290,26 @@ function RegisteredProtein({ protein, onNew }: { protein: ProteinRecord; onNew: 
       </div>
     </>
   );
+}
+
+/** A registered card can draw its sequence without becoming a draft. */
+function catalogViewerDraft(protein: ProteinRecord): ProteinDraft {
+  const sequence = protein.example.sequence ? protein.example : null;
+  return {
+    id: protein.id,
+    name: protein.name,
+    family: protein.family,
+    basisId: protein.id,
+    use: null,
+    note: '',
+    sequence,
+    role: null,
+    parts: 1,
+    translationId: null,
+    onPanel: false,
+    annotations: sequence ? annotationsFromSequence(sequence) : [],
+    hiddenAnnotationTypes: [],
+  };
 }
 
 function DraftProtein({
@@ -416,7 +422,7 @@ function DraftProtein({
           <BroughtSequence sequence={draft.sequence} />
         </div>
       ) : null}
-      {draft.sequence ? <ProteinSequenceViewer draft={draft} onChange={onChange} /> : null}
+      {draft.sequence?.sequence ? <ProteinSequenceViewer draft={draft} onChange={onChange} /> : null}
     </>
   );
 }
@@ -680,10 +686,6 @@ function BroughtSequence({ sequence }: { sequence: ProteinSequenceRecord }) {
           <dd>{sequence.functionText}</dd>
         </div>
       ) : null}
-      <div>
-        <dt>Sequence</dt>
-        <dd className="protein-seq">{sequence.sequence}</dd>
-      </div>
     </dl>
   );
 }

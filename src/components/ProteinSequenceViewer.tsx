@@ -39,11 +39,23 @@ function residueClass(residue: string): string {
 export function ProteinSequenceViewer({
   draft,
   onChange,
+  readOnly = false,
 }: {
   draft: ProteinDraft;
   onChange: (draft: ProteinDraft) => void;
+  /** Draw the sequence and its annotations without editing the record. */
+  readOnly?: boolean;
 }) {
-  const sequence = draft.sequence;
+  const [localDraft, setLocalDraft] = useState(draft);
+  const sourceKey = `${draft.id}:${draft.sequence?.accession ?? ''}:${draft.sequence?.sequence.length ?? 0}`;
+  const [localKey, setLocalKey] = useState(sourceKey);
+  if (readOnly && localKey !== sourceKey) {
+    setLocalKey(sourceKey);
+    setLocalDraft(draft);
+  }
+  const view = readOnly ? localDraft : draft;
+  const commit = readOnly ? setLocalDraft : onChange;
+  const sequence = view.sequence;
   const [zoom, setZoom] = useState(100);
   const [editing, setEditing] = useState(false);
   const [showAmino, setShowAmino] = useState(true);
@@ -57,10 +69,11 @@ export function ProteinSequenceViewer({
   const [draftAnn, setDraftAnn] = useState({ type: 'Domain', name: '', start: '1', end: '1', note: '' });
   const helpId = useId();
   useEffect(() => {
-    if (sequence && draft.annotations.length === 0) {
-      onChange({ ...draft, annotations: annotationsFromSequence(sequence) });
+    if (readOnly) return;
+    if (sequence && view.annotations.length === 0) {
+      commit({ ...view, annotations: annotationsFromSequence(sequence) });
     }
-  }, [draft, onChange, sequence]);
+  }, [commit, readOnly, sequence, view]);
   useEffect(() => {
     const node = trackRef.current;
     if (!node) return;
@@ -73,16 +86,16 @@ export function ProteinSequenceViewer({
   if (!sequence) return null;
 
   const amino = sequence.sequence;
-  const translations = characterizedTranslations(draft.id, amino);
-  const chosen = chosenTranslation(draft.id, amino, draft.translationId);
+  const translations = characterizedTranslations(view.id, amino);
+  const chosen = chosenTranslation(view.id, amino, view.translationId);
   const dna = chosen?.dna ?? '';
   const zoomIndex = Math.max(0, ZOOMS.indexOf(zoom));
   const letters = zoom >= 200 && !editing;
   const cell = letters ? Math.round((zoom / 100) * 28) : Math.round((zoom / 100) * 18);
   const at = Math.min(amino.length, Math.max(1, cursor));
   const codon = dna.slice((at - 1) * 3, at * 3);
-  const hiddenTypes = draft.hiddenAnnotationTypes ?? [];
-  const drawn = visibleAnnotations(draft.annotations, hiddenTypes);
+  const hiddenTypes = view.hiddenAnnotationTypes ?? [];
+  const drawn = visibleAnnotations(view.annotations, hiddenTypes);
   const covering = drawn.filter((annotation) => annotation.start <= at && annotation.end >= at);
   const perLine = wrapped && trackWidth > 0 ? Math.max(8, Math.floor((trackWidth - 16) / cell)) : amino.length;
   const rows = sequenceRows(amino.length, perLine);
@@ -105,9 +118,11 @@ export function ProteinSequenceViewer({
         >
           Zoom in
         </button>
-        <button type="button" className="btn sm" aria-pressed={editing} onClick={() => setEditing((value) => !value)}>
-          {editing ? 'Done editing' : 'Edit sequence'}
-        </button>
+        {readOnly ? null : (
+          <button type="button" className="btn sm" aria-pressed={editing} onClick={() => setEditing((value) => !value)}>
+            {editing ? 'Done editing' : 'Edit sequence'}
+          </button>
+        )}
         <button type="button" className="btn sm" aria-pressed={showAmino} onClick={() => setShowAmino((value) => !value)}>
           Amino acids
         </button>
@@ -141,14 +156,14 @@ export function ProteinSequenceViewer({
         {covering.length ? ` · ${covering.map((annotation) => annotation.name).join(', ')}` : ''}
         {chosen ? ` · ${chosen.category.name}${chosen.registration ? ` · string ${chosen.registration.n}` : ''}` : ''}
       </p>
-      {editing ? (
+      {!readOnly && editing ? (
         <label className="gsv-edit">
           Amino-acid sequence
           <textarea
             rows={4}
             value={amino}
             aria-label="Edit amino-acid sequence"
-            onChange={(event) => onChange(editAminoAcids(draft, event.target.value))}
+            onChange={(event) => commit(editAminoAcids(view, event.target.value))}
           />
         </label>
       ) : null}
@@ -189,33 +204,34 @@ export function ProteinSequenceViewer({
           </div>
         </div>
         <AnnotationTypes
-          annotations={draft.annotations}
+          annotations={view.annotations}
           hiddenTypes={hiddenTypes}
           showAnnotations={showAnnotations}
           highlight={highlight}
           onHighlight={setHighlight}
           onShowAnnotations={setShowAnnotations}
           onToggleType={(type, shown) =>
-            onChange({ ...draft, hiddenAnnotationTypes: setAnnotationTypeShown(hiddenTypes, type, shown) })
+            commit({ ...view, hiddenAnnotationTypes: setAnnotationTypeShown(hiddenTypes, type, shown) })
           }
           onJump={(type, direction) => {
-            const start = nextAnnotationStart(draft.annotations, type, at, direction);
+            const start = nextAnnotationStart(view.annotations, type, at, direction);
             if (start != null) focusResidue(trackRef.current, start, setCursor);
           }}
         />
       </div>
       <AnnotationEditor
-          annotations={draft.annotations}
+          annotations={view.annotations}
           hiddenTypes={hiddenTypes}
           length={amino.length}
           draftAnn={draftAnn}
+          readOnly={readOnly}
           onDraftAnn={setDraftAnn}
           onAdd={() => {
             const start = Number(draftAnn.start);
             const end = Number(draftAnn.end);
             if (!draftAnn.name.trim() || !Number.isFinite(start) || !Number.isFinite(end)) return;
-            onChange(
-              addProteinAnnotation(draft, {
+            commit(
+              addProteinAnnotation(view, {
                 type: draftAnn.type,
                 name: draftAnn.name.trim(),
                 start,
@@ -225,27 +241,30 @@ export function ProteinSequenceViewer({
             );
             setDraftAnn({ type: 'Domain', name: '', start: '1', end: String(amino.length), note: '' });
           }}
-          onDelete={(id) => onChange({ ...draft, annotations: draft.annotations.filter((item) => item.id !== id) })}
+          onDelete={(id) => commit({ ...view, annotations: view.annotations.filter((item) => item.id !== id) })}
           onToggle={(id) =>
-            onChange({
-              ...draft,
-              annotations: draft.annotations.map((item) =>
+            commit({
+              ...view,
+              annotations: view.annotations.map((item) =>
                 item.id === id ? { ...item, visible: item.visible === false } : item,
               ),
             })
           }
         />
+      {readOnly ? null : (
       <TranslationChoice
-        draft={draft}
+        draft={view}
         translations={translations}
-        onPick={(id) => onChange({ ...draft, translationId: id })}
+        onPick={(id) => commit({ ...view, translationId: id })}
       />
+      )}
+      {readOnly ? null : (
       <div className="protein-fields gsv-clone">
         <label>
           Cloning role
           <select
-            value={draft.role ?? ''}
-            onChange={(event) => onChange({ ...draft, role: (event.target.value || null) as ProteinRole | null })}
+            value={view.role ?? ''}
+            onChange={(event) => commit({ ...view, role: (event.target.value || null) as ProteinRole | null })}
           >
             <option value="">Choose how it is cloned</option>
             {PROTEIN_ROLES.map((role) => (
@@ -261,27 +280,28 @@ export function ProteinSequenceViewer({
             className="search"
             inputMode="decimal"
             aria-label="Parts in the transfection mix"
-            value={String(draft.parts)}
+            value={String(view.parts)}
             onChange={(event) => {
               const next = Number(event.target.value);
-              if (event.target.value.trim() && Number.isFinite(next) && next >= 0) onChange({ ...draft, parts: next });
+              if (event.target.value.trim() && Number.isFinite(next) && next >= 0) commit({ ...view, parts: next });
             }}
           />
         </label>
         <p className="sm">
-          {PROTEIN_ROLES.find((role) => role.id === draft.role)?.note ??
+          {PROTEIN_ROLES.find((role) => role.id === view.role)?.note ??
             'A stoichiometry, such as a TCR, keeps each chain’s parts. A scaffold or an antigen is usually one part.'}
         </p>
         <div>
           <button
             className="btn sm primary"
             type="button"
-            onClick={() => onChange({ ...draft, onPanel: !draft.onPanel })}
+            onClick={() => commit({ ...view, onPanel: !view.onPanel })}
           >
-            {draft.onPanel ? 'Remove from cloning panel' : 'Add to cloning panel'}
+            {view.onPanel ? 'Remove from cloning panel' : 'Add to cloning panel'}
           </button>
         </div>
       </div>
+      )}
     </section>
   );
 }
@@ -588,6 +608,7 @@ function AnnotationEditor({
   hiddenTypes,
   length,
   draftAnn,
+  readOnly = false,
   onDraftAnn,
   onAdd,
   onDelete,
@@ -597,12 +618,13 @@ function AnnotationEditor({
   hiddenTypes: string[];
   length: number;
   draftAnn: { type: string; name: string; start: string; end: string; note: string };
+  readOnly?: boolean;
   onDraftAnn: (next: { type: string; name: string; start: string; end: string; note: string }) => void;
   onAdd: () => void;
   onDelete: (id: string) => void;
   onToggle: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(readOnly);
   const ordered = [...annotations].sort((a, b) => a.start - b.start || a.end - b.end || a.name.localeCompare(b.name));
   const shown = visibleAnnotations(annotations, hiddenTypes).length;
   const hidden = new Set(hiddenTypes);
@@ -611,7 +633,8 @@ function AnnotationEditor({
       <SrcFolder name="Annotations" count={`${shown} of ${ordered.length}`} open={open} onToggle={() => setOpen((value) => !value)}>
       <p className="sm">
         {shown} of {ordered.length} drawn on the sequence. Uncheck one annotation to hide that one. A type that is off
-        hides every annotation of that type. Remove takes an annotation off the sequence.
+        hides every annotation of that type.
+        {readOnly ? '' : ' Remove takes an annotation off the sequence.'}
       </p>
       <ul className="protein-hits gsv-ann-list">
         {ordered.map((annotation) => (
@@ -635,12 +658,15 @@ function AnnotationEditor({
                 </span>
               </span>
             </label>
-            <button type="button" className="btn sm" onClick={() => onDelete(annotation.id)}>
-              Remove
-            </button>
+            {readOnly ? null : (
+              <button type="button" className="btn sm" onClick={() => onDelete(annotation.id)}>
+                Remove
+              </button>
+            )}
           </li>
         ))}
       </ul>
+      {readOnly ? null : (
       <div className="protein-fields">
         <label>
           Type
@@ -684,6 +710,7 @@ function AnnotationEditor({
           </button>
         </div>
       </div>
+      )}
       </SrcFolder>
     </div>
   );
