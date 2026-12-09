@@ -1,4 +1,4 @@
-import { reactomeEntryUrl, uniProtEntryUrl } from '../model/proteins';
+import { ensemblGeneUrl, openTargetsUrl, pdbUrl, reactomeEntryUrl, ttdUrl, uniProtEntryUrl } from '../model/proteins';
 import type { ReactomeAccession } from '../model/types';
 
 /** The accession opens its UniProt entry when the text is an accession. */
@@ -23,6 +23,35 @@ export function ReactomeLink({ id }: { id: string }) {
       {stable.toUpperCase()}
     </a>
   );
+}
+
+function DatabaseLink({ id, href }: { id: string; href: string | null }) {
+  if (!href) return id ? <>{id}</> : null;
+  return (
+    <a className="uniprot-link" href={href} target="_blank" rel="noreferrer">
+      {id}
+    </a>
+  );
+}
+
+export function EnsemblLink({ id }: { id: string }) {
+  const gene = id.trim().split('.')[0]?.toUpperCase() ?? '';
+  return <DatabaseLink id={gene} href={ensemblGeneUrl(id)} />;
+}
+
+export function OpenTargetsLink({ id }: { id: string }) {
+  const gene = id.trim().split('.')[0]?.toUpperCase() ?? '';
+  return <DatabaseLink id={gene} href={openTargetsUrl(id)} />;
+}
+
+export function TtdLink({ id }: { id: string }) {
+  const target = id.trim().toUpperCase();
+  return <DatabaseLink id={target} href={ttdUrl(id)} />;
+}
+
+export function PdbLink({ id }: { id: string }) {
+  const structure = id.trim().toUpperCase();
+  return <DatabaseLink id={structure} href={pdbUrl(id)} />;
 }
 
 /** UniProt and, when Reactome has a reference entity, that accession too. */

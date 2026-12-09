@@ -2,7 +2,7 @@ import { EMPTY_EXPRESSION } from '../model/expression';
 import { keptScreens } from '../model/screens';
 import { emptySel } from '../model/selection';
 import { isOutboundSpec } from '../model/outbound';
-import { reactomeEntryUrl } from '../model/proteins';
+import { ensemblGeneId, pdbUrl, reactomeEntryUrl, ttdUrl } from '../model/proteins';
 import { isPanelWork, isWorkerId } from '../model/work';
 import type {
   CodonMethod,
@@ -300,7 +300,29 @@ function readProteinSequence(value: unknown): ProteinSequenceRecord | null {
   ) {
     return null;
   }
-  return { ...record, features: readProteinFeatures(record.features), reactome: readReactome(record.reactome) };
+  return {
+    ...record,
+    features: readProteinFeatures(record.features),
+    reactome: readReactome(record.reactome),
+    ensembl: readEnsembl(record.ensembl),
+    openTargets: readEnsembl(record.openTargets),
+    ttd: readTtd(record.ttd),
+    pdb: readPdb(record.pdb),
+  };
+}
+
+function readEnsembl(value: unknown): string | null {
+  return typeof value === 'string' ? ensemblGeneId(value) : null;
+}
+
+function readTtd(value: unknown): string | null {
+  if (typeof value !== 'string' || !ttdUrl(value)) return null;
+  return value.trim().toUpperCase();
+}
+
+function readPdb(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => (typeof item === 'string' && pdbUrl(item) ? [item.trim().toUpperCase()] : []));
 }
 
 function readReactome(value: unknown): ProteinSequenceRecord['reactome'] {

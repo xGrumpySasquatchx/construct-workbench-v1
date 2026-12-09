@@ -56,8 +56,14 @@ import {
   proteinSearchText,
   searchInternalProteins,
   sequenceRows,
+  databaseIdsFromUniProt,
+  ensemblGeneUrl,
+  openTargetsUrl,
+  pdbUrl,
   readReactomeAccession,
+  readTtdAccession,
   reactomeEntryUrl,
+  ttdUrl,
   uniProtEntryUrl,
   uniProtHits,
 } from '../src/model/proteins';
@@ -1243,6 +1249,43 @@ check(
     readReactomeAccession({ results: [] }, 'P58546', 'MTPN') === null &&
     proteinById('PRT-001')?.example.reactome?.id === 'R-HSA-198175' &&
     proteinById('PRT-003')?.example.reactome == null &&
+    ensemblGeneUrl('ENSG00000010810.19') === 'https://www.ensembl.org/id/ENSG00000010810' &&
+    openTargetsUrl('ENSG00000010810') === 'https://platform.opentargets.org/target/ENSG00000010810' &&
+    ttdUrl('T17980') === 'https://ttd.idrblab.cn/data/target/details/T17980' &&
+    pdbUrl('1ao7') === 'https://www.rcsb.org/structure/1AO7' &&
+    pdbUrl('TRAC') === null &&
+    databaseIdsFromUniProt({
+      uniProtKBCrossReferences: [
+        { database: 'OpenTargets', id: 'ENSG00000010810' },
+        {
+          database: 'Ensembl',
+          id: 'ENST00000229471.8',
+          properties: [{ key: 'GeneId', value: 'ENSG00000010810.19' }],
+        },
+        { database: 'PDB', id: '1aot' },
+        { database: 'PDB', id: '1A0N' },
+      ],
+    }).ensembl === 'ENSG00000010810' &&
+    databaseIdsFromUniProt({
+      uniProtKBCrossReferences: [{ database: 'PDB', id: '1aot' }],
+    }).pdb.join(',') === '1AOT' &&
+    readTtdAccession(
+      {
+        results: [
+          { target_id: 'T12499', gene_name: 'LCK' },
+          { target_id: 'T17980', gene_name: 'FYN' },
+        ],
+      },
+      'FYN',
+    ) === 'T17980' &&
+    readTtdAccession({ results: [{ target_id: 'T46360', gene_name: 'SIGMAR1' }] }, 'TRAC') === null &&
+    proteinById('PRT-010')?.example.ensembl === 'ENSG00000010810' &&
+    proteinById('PRT-010')?.example.openTargets === 'ENSG00000010810' &&
+    proteinById('PRT-010')?.example.ttd === 'T17980' &&
+    proteinById('PRT-001')?.example.ttd == null &&
+    proteinById('PRT-001')?.example.pdb?.includes('1AO7') === true &&
+    proteinById('PRT-008')?.example.ensembl == null &&
+    proteinById('PRT-008')?.example.ttd === 'T37048' &&
     parsedInsulin[0].entryName === 'INS_HUMAN' &&
     parsedInsulin[0].gene === 'INS' &&
     parsedInsulin[0].organism === 'Homo sapiens' &&

@@ -20,7 +20,16 @@ import {
 } from '../model/proteins';
 import type { ProteinDraft, ProteinFamily, ProteinScheme, ProteinSequenceRecord, ProteinUse } from '../model/types';
 import { ProteinSequenceViewer } from './ProteinSequenceViewer';
-import { AccessionLinks, ReactomeLink, UniProtLink, linkedDetail } from './UniProtLink';
+import {
+  AccessionLinks,
+  EnsemblLink,
+  OpenTargetsLink,
+  PdbLink,
+  ReactomeLink,
+  TtdLink,
+  UniProtLink,
+  linkedDetail,
+} from './UniProtLink';
 
 export function ProteinBench({
   drafts,
@@ -612,6 +621,40 @@ function BroughtSequence({ sequence }: { sequence: ProteinSequenceRecord }) {
           <dd>
             <ReactomeLink id={sequence.reactome.id} />
             {sequence.reactome.name ? ` · ${sequence.reactome.name}` : ''}
+          </dd>
+        </div>
+      ) : null}
+      {sequence.openTargets ? (
+        <div>
+          <dt>Open Targets</dt>
+          <dd>
+            <OpenTargetsLink id={sequence.openTargets} />
+          </dd>
+        </div>
+      ) : null}
+      {sequence.ensembl ? (
+        <div>
+          <dt>Ensembl</dt>
+          <dd>
+            <EnsemblLink id={sequence.ensembl} />
+          </dd>
+        </div>
+      ) : null}
+      {sequence.ttd ? (
+        <div>
+          <dt>TTD</dt>
+          <dd>
+            <TtdLink id={sequence.ttd} />
+          </dd>
+        </div>
+      ) : null}
+      {sequence.pdb?.length ? (
+        <div>
+          <dt>PDB</dt>
+          <dd className="pdb-links">
+            {sequence.pdb.map((id) => (
+              <PdbLink key={id} id={id} />
+            ))}
           </dd>
         </div>
       ) : null}

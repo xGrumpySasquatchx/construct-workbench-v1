@@ -740,6 +740,9 @@ export function uniProtEntryUrl(accession: string): string | null {
   return `https://www.uniprot.org/uniprotkb/${encodeURIComponent(id)}`;
 }
 
+const ENSEMBL_GENE = /^ENS[A-Z]*G\d{11}$/;
+const TTD_ACCESSION = /^T\d+$/;
+const PDB_ACCESSION = /^[0-9][A-Z0-9]{3}$/;
 const REACTOME_ACCESSION = /^R-[A-Z]{3}-\d+$/;
 
 /** Entry page for a Reactome stable id such as R-HSA-198175. */
@@ -747,6 +750,174 @@ export function reactomeEntryUrl(id: string): string | null {
   const stable = id.trim().toUpperCase();
   if (!REACTOME_ACCESSION.test(stable)) return null;
   return `https://reactome.org/content/detail/${encodeURIComponent(stable)}`;
+}
+
+/** Ensembl gene summary. The id is the gene id without a version, such as ENSG00000010810. */
+export function ensemblGeneUrl(id: string): string | null {
+  const gene = ensemblGeneId(id);
+  if (!gene) return null;
+  return `https://www.ensembl.org/id/${encodeURIComponent(gene)}`;
+}
+
+/** Open Targets target page. The id is the Ensembl gene id. */
+export function openTargetsUrl(id: string): string | null {
+  const gene = ensemblGeneId(id);
+  if (!gene) return null;
+  return `https://platform.opentargets.org/target/${encodeURIComponent(gene)}`;
+}
+
+/** Therapeutic Target Database target page, such as T17980. */
+export function ttdUrl(id: string): string | null {
+  const target = id.trim().toUpperCase();
+  if (!TTD_ACCESSION.test(target)) return null;
+  return `https://ttd.idrblab.cn/data/target/details/${encodeURIComponent(target)}`;
+}
+
+/** RCSB PDB structure page. */
+export function pdbUrl(id: string): string | null {
+  const structure = id.trim().toUpperCase();
+  if (!PDB_ACCESSION.test(structure)) return null;
+  return `https://www.rcsb.org/structure/${encodeURIComponent(structure)}`;
+}
+
+export function ensemblGeneId(id: string): string | null {
+  const gene = id.trim().toUpperCase().split('.')[0] ?? '';
+  return ENSEMBL_GENE.test(gene) ? gene : null;
+}
+
+const ENSEMBL_SPECIES: [string, string][] = [
+  ['homo sapiens', 'homo_sapiens'],
+  ['mus musculus', 'mus_musculus'],
+  ['rattus norvegicus', 'rattus_norvegicus'],
+];
+
+function ensemblSpecies(organism: string): string | null {
+  const name = organism.toLowerCase();
+  return ENSEMBL_SPECIES.find(([scientific]) => name.includes(scientific))?.[1] ?? null;
+}
+
+export interface UniProtDatabaseIds {
+  ensembl: string | null;
+  openTargets: string | null;
+  pdb: string[];
+}
+
+/** Ensembl gene, Open Targets target, and PDB structures named on a UniProt entry. */
+export function databaseIdsFromUniProt(entry: unknown): UniProtDatabaseIds {
+  const empty = { ensembl: null, openTargets: null, pdb: [] as string[] };
+  if (!entry || typeof entry !== 'object') return empty;
+  const refs = (entry as { uniProtKBCrossReferences?: unknown }).uniProtKBCrossReferences;
+  if (!Array.isArray(refs)) return empty;
+  const genes = new Map<string, number>();
+  let openTargets: string | null = null;
+  const pdb = new Set<string>();
+  for (const value of refs) {
+    if (!value || typeof value !== 'object') continue;
+    const xref = value as { database?: unknown; id?: unknown; properties?: unknown };
+    const database = typeof xref.database === 'string' ? xref.database : '';
+    const id = typeof xref.id === 'string' ? xref.id : '';
+    if (database === 'PDB') {
+      const structure = id.trim().toUpperCase();
+      if (PDB_ACCESSION.test(structure)) pdb.add(structure);
+    } else if (database === 'OpenTargets') {
+      openTargets = ensemblGeneId(id) ?? openTargets;
+    } else if (database === 'Ensembl' && Array.isArray(xref.properties)) {
+      for (const property of xref.properties) {
+        if (!property || typeof property !== 'object') continue;
+        const row = property as { key?: unknown; value?: unknown };
+        if (row.key === 'GeneId' && typeof row.value === 'string') {
+          const gene = ensemblGeneId(row.value);
+          if (gene) genes.set(gene, (genes.get(gene) ?? 0) + 1);
+        }
+      }
+    }
+  }
+  const ranked = [...genes.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const ensembl =
+    openTargets && (!ranked.length || genes.has(openTargets)) ? openTargets : (ranked[0]?.[0] ?? null);
+  return { ensembl, openTargets, pdb: [...pdb].sort() };
+}
+
+/** The TTD target whose gene name is this symbol. A fuzzy search hit for another gene is left out. */
+export function readTtdAccession(payload: unknown, gene: string): string | null {
+  const symbol = gene.split(/[;,]/)[0]?.trim().toUpperCase() ?? '';
+  if (!symbol || !payload || typeof payload !== 'object') return null;
+  const results = (payload as { results?: unknown }).results;
+  if (!Array.isArray(results)) return null;
+  const hits = results.flatMap((value) => {
+    if (!value || typeof value !== 'object') return [];
+    const row = value as { target_id?: unknown; gene_name?: unknown };
+    const id = typeof row.target_id === 'string' ? row.target_id.trim().toUpperCase() : '';
+    const name = typeof row.gene_name === 'string' ? row.gene_name : '';
+    const tokens = name
+      .split(/[;,]/)
+      .map((part) => part.trim().toUpperCase())
+      .filter(Boolean);
+    if (!ttdUrl(id) || !tokens.includes(symbol)) return [];
+    return [{ id, exact: name.trim().toUpperCase() === symbol }];
+  });
+  return (hits.find((hit) => hit.exact) ?? hits[0])?.id ?? null;
+}
+
+async function fetchEnsemblGene(gene: string, organism: string): Promise<string | null> {
+  const species = ensemblSpecies(organism);
+  const symbol = gene.split(/[;,]/)[0]?.trim() ?? '';
+  if (!species || !symbol) return null;
+  try {
+    const response = await fetch(
+      `https://rest.ensembl.org/xrefs/symbol/${species}/${encodeURIComponent(symbol)}?content-type=application/json`,
+    );
+    if (!response.ok) return null;
+    const rows = (await response.json()) as unknown;
+    if (!Array.isArray(rows)) return null;
+    for (const value of rows) {
+      if (!value || typeof value !== 'object') continue;
+      const row = value as { type?: unknown; id?: unknown };
+      if (row.type === 'gene' && typeof row.id === 'string') {
+        const id = ensemblGeneId(row.id);
+        if (id) return id;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchOpenTargets(ensembl: string): Promise<string | null> {
+  const id = ensemblGeneId(ensembl);
+  if (!id) return null;
+  try {
+    const response = await fetch('https://api.platform.opentargets.org/api/v4/graphql', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        query: 'query($id: String!){ target(ensemblId: $id){ id } }',
+        variables: { id },
+      }),
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as { data?: { target?: { id?: unknown } | null } };
+    return payload.data?.target?.id === id ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchTtd(gene: string): Promise<string | null> {
+  const symbol = gene.split(/[;,]/)[0]?.trim() ?? '';
+  if (!symbol) return null;
+  try {
+    const response = await fetch('https://ttd.idrblab.cn/api/ttd/postSearchTargetResult', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ keyword: symbol }),
+    });
+    if (!response.ok) return null;
+    return readTtdAccession(await response.json(), symbol);
+  } catch {
+    return null;
+  }
 }
 
 function plainText(value: string): string {
@@ -925,7 +1096,17 @@ export async function fetchUniProtEntry(accession: string): Promise<ProteinSeque
   if (!response.ok) return null;
   const record = readUniProtEntry(await response.json());
   if (!record) return null;
-  record.reactome = await fetchReactomeAccession(record.accession, record.gene);
+  const [reactome, ensembl, ttd] = await Promise.all([
+    fetchReactomeAccession(record.accession, record.gene),
+    record.ensembl ? Promise.resolve(record.ensembl) : fetchEnsemblGene(record.gene, record.organism),
+    fetchTtd(record.gene),
+  ]);
+  record.reactome = reactome;
+  record.ensembl = ensembl;
+  record.ttd = ttd;
+  if (record.ensembl && !record.openTargets) {
+    record.openTargets = await fetchOpenTargets(record.ensembl);
+  }
   return record;
 }
 
@@ -964,6 +1145,7 @@ function readUniProtEntry(entry: unknown): ProteinSequenceRecord | null {
   const sequence = typeof row.sequence?.value === 'string' ? row.sequence.value : '';
   const length = typeof row.sequence?.length === 'number' ? row.sequence.length : sequence.length;
   const entryType = typeof row.entryType === 'string' ? row.entryType : '';
+  const databases = databaseIdsFromUniProt(entry);
   return {
     origin: 'uniprot',
     accession,
@@ -977,6 +1159,10 @@ function readUniProtEntry(entry: unknown): ProteinSequenceRecord | null {
     functionText,
     features: readUniProtFeatures(row, length),
     reactome: null,
+    ensembl: databases.ensembl,
+    openTargets: databases.openTargets,
+    ttd: null,
+    pdb: databases.pdb,
   };
 }
 

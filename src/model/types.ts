@@ -46,6 +46,14 @@ export interface ProteinSequenceRecord {
   accession: string;
   /** Reactome's reference entity for this protein, when Reactome has one. */
   reactome?: ReactomeAccession | null;
+  /** Ensembl gene id, such as ENSG00000010810, when Ensembl has the gene. */
+  ensembl?: string | null;
+  /** Open Targets target id. It is the Ensembl gene id when Open Targets lists the gene. */
+  openTargets?: string | null;
+  /** Therapeutic Target Database id, such as T17980, when TTD lists the gene. */
+  ttd?: string | null;
+  /** PDB structure ids for this protein. */
+  pdb?: string[];
   entryName: string;
   proteinName: string;
   gene: string;
