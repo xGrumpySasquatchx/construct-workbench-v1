@@ -1100,6 +1100,13 @@ export default function App() {
             }
             onHost={(host) => setState((s) => ({ ...s, expression: withHost(s.expression, host) }))}
             onModes={(modes) => setState((s) => ({ ...s, expression: { ...s.expression, modes } }))}
+            registrations={state.expressionRegistrations}
+            workerId={state.workerId}
+            work={state.work}
+            onWorker={(workerId) => setState((current) => ({ ...current, workerId }))}
+            onPickUp={pickUpWork}
+            onPause={(id) => setState((current) => ({ ...current, work: pauseWork(current.work, id, current.workerId) }))}
+            onDone={(id) => setState((current) => ({ ...current, work: completeWork(current.work, id, current.workerId) }))}
           />
         ) : (
           <FacetRail
