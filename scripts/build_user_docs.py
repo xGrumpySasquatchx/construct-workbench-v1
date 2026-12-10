@@ -286,7 +286,7 @@ ANTIBODY: list[tuple[str, str]] = [
     ("li", "Search matches a request name or a panel UID."),
     ("li", "Drafts are panels you started here. Registered in Luma are panels already stored. The list leads with the newest. Search to reach an older panel."),
     ("li", "Working as chooses who is picking up work: C. Olsen, A. Chen, or M. Patel. Pick up on a registered panel assigns that panel to the person working now. Pause and Done stay with the person who holds it. A paused panel can be picked up again."),
-    ("li", "The panel along the bottom is Process Matrix & Time Estimator. Work Assignment is the first tab. It lists the same panels under Picked up, Paused, and Completed. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast. Pop out opens the panel in its own window; Pop in returns it. While it is out, the main window keeps a placeholder with Focus and Pop in."),
+    ("li", "The panel along the bottom is Process Matrix & Time Estimator. Work Assignment is the first tab. It lists the same panels under Picked up, Paused, and Completed. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast. Expand grows the panel; Contract steps it back toward the header. Pop out opens the panel in its own window; Pop in returns it. While it is out, the main window keeps a placeholder with Focus and Pop in."),
     ("li", "Open a row to work on that panel. Delete a draft from its row when you no longer need it."),
     (
         "p",
@@ -517,7 +517,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("p", "The left column on Expression mirrors Antibody request pick-up for stored protein registrations."),
     ("li", "Working as chooses who is picking up work: C. Olsen, A. Chen, or M. Patel."),
     ("li", "Registered lists each EXP registration. Pick up assigns that registration to the person working now. Pause and Done stay with the person who holds it. A paused registration can be picked up again. The shared work queue also includes Antibody request panels, so Process Matrix & Time Estimator shows both kinds of work."),
-    ("li", "The panel along the bottom is Process Matrix & Time Estimator, the same dock Antibody uses. Work Assignment is the first tab. It lists picked-up, paused, and completed work. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast. Pop out opens the panel in its own window; Pop in returns it. While it is out, the main window keeps a placeholder with Focus and Pop in."),
+    ("li", "The panel along the bottom is Process Matrix & Time Estimator, the same dock Antibody uses. Work Assignment is the first tab. It lists picked-up, paused, and completed work. Process Matrix, Live Tracker, and Capacity use those assignments for load and the forecast. Expand grows the panel; Contract steps it back toward the header. Pop out opens the panel in its own window; Pop in returns it. While it is out, the main window keeps a placeholder with Focus and Pop in."),
     ("h2", "1. Target protein class"),
     ("li", "Soluble, secreted."),
     ("li", "Soluble, intracellular."),
