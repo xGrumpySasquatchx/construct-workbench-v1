@@ -26,9 +26,22 @@ import { lotsFromWork, workStatusLabel, workerName, type PanelWork, type WorkSta
 
 const TABS: PepTab[] = ['assignment', 'matrix', 'tracker', 'capacity'];
 const HEIGHT_KEY = 'protein-chain-workbench-v3-process';
+const SIZE_KEY = 'construct-workbench-v1-process-size';
 const HEIGHT_DEFAULT = 300;
 const DOCK_TITLE = 'Process Matrix & Time Estimator';
 const POPOUT_NAME = 'construct-workbench-process-dock';
+
+type DockSize = 'folded' | 'normal' | 'expanded';
+
+function loadSize(): DockSize {
+  try {
+    const raw = localStorage.getItem(SIZE_KEY);
+    if (raw === 'folded' || raw === 'normal' || raw === 'expanded') return raw;
+  } catch {
+    /* private mode */
+  }
+  return 'normal';
+}
 
 function copyDocumentStyles(source: Document, target: Document) {
   const theme = source.documentElement.getAttribute('data-theme');
@@ -109,7 +122,7 @@ export function ProcessDock({
   onStage: (requestId: string, stageId: number) => void;
 }) {
   const [tab, setTab] = useState<PepTab>('assignment');
-  const [open, setOpen] = useState(true);
+  const [size, setSize] = useState<DockSize>(loadSize);
   const [height, setHeight] = useState(loadHeight);
   const [stages, setStages] = useState(() => cloneStages());
   const [rework, setRework] = useState<Record<string, Record<number, string>>>({});
@@ -118,6 +131,8 @@ export function ProcessDock({
   const [popped, setPopped] = useState(false);
   const [popMount, setPopMount] = useState<HTMLElement | null>(null);
   const popWindowRef = useRef<Window | null>(null);
+  const open = size !== 'folded';
+  const expanded = size === 'expanded';
 
   useEffect(() => {
     try {
@@ -126,6 +141,22 @@ export function ProcessDock({
       /* private mode or quota */
     }
   }, [height]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIZE_KEY, size);
+    } catch {
+      /* private mode or quota */
+    }
+  }, [size]);
+
+  function expandDock() {
+    setSize((current) => (current === 'folded' ? 'normal' : 'expanded'));
+  }
+
+  function contractDock() {
+    setSize((current) => (current === 'expanded' ? 'normal' : 'folded'));
+  }
 
   useEffect(() => {
     return () => {
@@ -191,7 +222,7 @@ export function ProcessDock({
     popWindowRef.current = win;
     setPopMount(mount);
     setPopped(true);
-    setOpen(true);
+    setSize((current) => (current === 'folded' ? 'normal' : current));
     win.focus();
   }
 
@@ -221,8 +252,14 @@ export function ProcessDock({
 
   const startResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.preventDefault();
+    const dock = event.currentTarget.closest('.process-dock');
+    const measured = dock instanceof HTMLElement ? dock.getBoundingClientRect().height : height;
     const startY = event.clientY;
-    const startH = height;
+    const startH = Math.min(640, Math.max(180, Math.round(measured)));
+    if (expanded) {
+      setSize('normal');
+      setHeight(startH);
+    }
     const prevCursor = document.body.style.cursor;
     const prevSelect = document.body.style.userSelect;
     document.body.style.cursor = 'row-resize';
@@ -259,9 +296,10 @@ export function ProcessDock({
 
   const panel = (
     <section
-      className={`process-dock${open || popped ? '' : ' is-folded'}${popped ? ' is-popped' : ''}`}
-      style={!popped && open ? { height } : undefined}
+      className={`process-dock${open || popped ? '' : ' is-folded'}${expanded && !popped ? ' is-expanded' : ''}${popped ? ' is-popped' : ''}`}
+      style={!popped && open && !expanded ? { height } : undefined}
       aria-label={DOCK_TITLE}
+      aria-expanded={open || popped}
     >
       {open && !popped ? (
         <button
@@ -270,10 +308,17 @@ export function ProcessDock({
           aria-label="Resize process panel"
           title="Drag to give the process panel more room. Double-click to reset."
           onPointerDown={startResize}
-          onDoubleClick={() => setHeight(HEIGHT_DEFAULT)}
+          onDoubleClick={() => {
+            setSize('normal');
+            setHeight(HEIGHT_DEFAULT);
+          }}
         />
       ) : null}
-      <div className="panel-h">
+      <div
+        className="panel-h"
+        onClick={!open && !popped ? () => setSize('normal') : undefined}
+        title={!open && !popped ? 'Expand Process Matrix & Time Estimator' : undefined}
+      >
         <h2>{DOCK_TITLE}</h2>
         <div className="panel-h-act">
           <span className="sm">
@@ -293,8 +338,37 @@ export function ProcessDock({
               >
                 Pop out
               </button>
-              <button className="btn sm" type="button" onClick={() => setOpen((value) => !value)}>
-                {open ? 'Hide' : 'Show'}
+              <button
+                className="btn sm"
+                type="button"
+                disabled={expanded}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  expandDock();
+                }}
+                title={
+                  size === 'folded'
+                    ? 'Expand the process panel'
+                    : 'Expand the process panel to use most of the window'
+                }
+              >
+                Expand
+              </button>
+              <button
+                className="btn sm"
+                type="button"
+                disabled={size === 'folded'}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  contractDock();
+                }}
+                title={
+                  expanded
+                    ? 'Contract the process panel back to its docked height'
+                    : 'Contract the process panel to its header'
+                }
+              >
+                Contract
               </button>
             </>
           )}
