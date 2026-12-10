@@ -281,7 +281,7 @@ export function ProcessDock({
           </span>
           {popped ? (
             <button className="btn sm" type="button" onClick={dockBack} title="Return this panel to the main window">
-              Dock back
+              Pop in
             </button>
           ) : (
             <>
@@ -379,7 +379,7 @@ export function ProcessDock({
                 Focus
               </button>
               <button className="btn sm" type="button" onClick={dockBack}>
-                Dock back
+                Pop in
               </button>
             </div>
           </div>
