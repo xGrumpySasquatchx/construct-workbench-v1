@@ -260,10 +260,11 @@ ANTIBODY: list[tuple[str, str]] = [
     ("h1", "The screen"),
     (
         "p",
-        "Open Construct Workbench and press Antibody. The window has three columns. The left column is the list you are working from. The center is the step you selected. The right column is the Viewer. Process Matrix & Time Estimator sits along the bottom in both Antibody and Protein.",
+        "Open Construct Workbench and press Antibody. The window has three columns. The left column is the list you are working from. The center is the step you selected. The right column stacks Construct Map and QC & Registration. Process Matrix & Time Estimator sits along the bottom in both Antibody and Protein.",
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
+    ("li", "Each right panel has Pop out, Expand, and Contract. Pop out opens that panel in its own window. Expand grows it; Contract steps it back toward the header."),
     ("li", "Theme changes the colors."),
     (
         "p",
@@ -372,47 +373,35 @@ ANTIBODY: list[tuple[str, str]] = [
         "p",
         "The inserts at the bottom are the chains included on the construct step. If that list is empty, include a chain on Level 1. Its inserts are what this codon table recodes. Vector elements stay on the construct. The host sets the promoter, the translation start, the termination, the secretion signal, and the selection around the recoded insert.",
     ),
-    ("h1", "The Viewer"),
-    ("p", "The Viewer stays on the right through the antibody steps. Its tabs are Info, Backbone, Text, and Saved."),
-    (
-        "li",
-        "Send to a CRO sits at the bottom of the Viewer. Choose Twist, GenScript, Azenta/GENEWIZ, Thermo GeneArt, Sino Biological, ACROBiosystems, evitria, Biointron, WuXi Biologics PS, Abzena, Curia, Lonza, Samsung Biologics, AGC, or Fujifilm Diosynth. The outbound specification keeps your internal construct id and their order id, the chain sequences and roles, the format, the vector, the host and scale, the purification route, and where to ship it. Each requested analytic has an acceptance criterion. Expression and purification write the parsed CoA result back onto that analytic.",
-    ),
-    ("h2", "Info"),
+    ("h1", "Construct Map"),
     (
         "p",
-        "Info shows the current selection and anything the panel asks you to check. When there is work to hand off, three actions sit at the bottom.",
+        "Construct Map sits on the right through the antibody steps. It draws a Geneious-style circular or linear map for each construct on the bench. When nothing is selected yet, it shows seeded demo constructs from the catalog so the panel is never empty. Circular is available when a backbone is present; otherwise the map stays linear.",
+    ),
+    ("li", "Pop out opens Construct Map in its own window. Expand grows the panel; Contract steps it back, then folds it to the header."),
+    ("h1", "QC & Registration"),
+    (
+        "p",
+        "QC & Registration sits under Construct Map on the right. It lists pass, fail, warn, and info checks for the current build, using seeded demo checks until constructs are on the bench.",
     ),
     ("li", "Register constructs appears on the Construct tab after you choose how many constructs to express with and that choice produces constructs. It stays off Request, Chain, Variable regions, Mutations, and Expression. On Construct it stays disabled until a target class, a host, a codon table, a codon method, and at least one production scenario are all set. Hover the button to see what is still missing. Registering stores one EXP record per selected scenario. Registering the same constructs with the same scenarios again leaves the button on Registered."),
-    ("li", "Copy build list puts a plain-text summary on the clipboard."),
-    ("li", "Publish protein Report downloads a PDF recipe for the panel. The file name starts with protein-recipe and the panel id."),
+    ("li", "Copy QC report puts the check list on the clipboard."),
+    ("li", "Pop out, Expand, and Contract work the same way as on Construct Map."),
+    (
+        "li",
+        "Send to a CRO sits under the QC actions. Choose Twist, GenScript, Azenta/GENEWIZ, Thermo GeneArt, Sino Biological, ACROBiosystems, evitria, Biointron, WuXi Biologics PS, Abzena, Curia, Lonza, Samsung Biologics, AGC, or Fujifilm Diosynth. The outbound specification keeps your internal construct id and their order id, the chain sequences and roles, the format, the vector, the host and scale, the purification route, and where to ship it. Each requested analytic has an acceptance criterion. Expression and purification write the parsed CoA result back onto that analytic.",
+    ),
     (
         "p",
         "Each registration is numbered EXP-001, EXP-002, and so on. Antibody registrations are kept apart from Protein registrations, so each mode numbers its own list.",
-    ),
-    ("h2", "Backbone and Saved"),
-    (
-        "p",
-        "Backbone lists destination backbones for the constructs in play. Rule one out with the × on its chip, or restore it from Ruled out on Info. Saved keeps backbone presets you want to reuse.",
-    ),
-    ("h2", "Text and GaaL"),
-    (
-        "p",
-        "Text is the handoff to assembly. It counts the builds, the variable regions, and the assemblies those parts become.",
-    ),
-    ("li", "Copy GaaL job copies the assembly as JSON. The library is GaaL and the job is a golden-gate assembly."),
-    ("li", "Copy as CSV copies the same rows for a spreadsheet. The columns are build, slot, domain, part, backbone, enzyme, overhangs, product, and selection."),
-    (
-        "p",
-        "The button reads Copied for a moment. Point the job at your Geneious Prime library to run the builds. The copied text is the assembly spec. The Geneious sequence viewer itself runs inside Geneious Prime.",
     ),
     ("h1", "A short path"),
     ("li", "Press Antibody."),
     ("li", "Open a registered panel, or press New and design the molecule."),
     ("li", "On Chain, check the nucleotide string for each region."),
-    ("li", "On Construct, choose how many constructs to express with, then register them."),
+    ("li", "On Construct, choose how many constructs to express with, then register them from QC & Registration."),
     ("li", "On Expression, set the class, the host, Transient and/or Stable, and the codon method."),
-    ("li", "In the Viewer, publish the recipe or copy the GaaL job."),
+    ("li", "Use Construct Map to inspect the plasmids, and QC & Registration to copy the QC report."),
 ]
 
 PROTEIN: list[tuple[str, str]] = [
@@ -420,7 +409,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("sub", "Construct Workbench, version 1  ·  9 December 2026"),
     (
         "p",
-        "Use Protein when the molecule is a receptor, a scaffold, or an antigen, rather than an antibody panel. You bring in a sequence, inspect it, place it on a cloning panel, choose the construct scheme, and set the expression strategy. The Viewer then publishes a recipe and copies a GaaL assembly job.",
+        "Use Protein when the molecule is a receptor, a scaffold, or an antigen, rather than an antibody panel. You bring in a sequence, inspect it, place it on a cloning panel, choose the construct scheme, and set the expression strategy. Construct Map and QC & Registration sit on the right; QC publishes a recipe and keeps Send to a CRO.",
     ),
     (
         "p",
@@ -429,10 +418,11 @@ PROTEIN: list[tuple[str, str]] = [
     ("h1", "The screen"),
     (
         "p",
-        "Open Construct Workbench and press Protein. The window has three columns. The left column is the protein list or the cloning panel, depending on the tab. The center is the step you selected. The right column is the Viewer. Process Matrix & Time Estimator sits along the bottom, the same dock Antibody uses.",
+        "Open Construct Workbench and press Protein. The window has three columns. The left column is the protein list or the cloning panel, depending on the tab. The center is the step you selected. The right column stacks Construct Map and QC & Registration. Process Matrix & Time Estimator sits along the bottom, the same dock Antibody uses.",
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
+    ("li", "Each right panel has Pop out, Expand, and Contract, the same controls Antibody uses."),
     ("li", "Theme changes the colors."),
     (
         "p",
@@ -547,37 +537,31 @@ PROTEIN: list[tuple[str, str]] = [
         "p",
         "Inserts this choice applies to lists each protein on the panel, the translation you chose, the cloning role, and the host the insert is optimized for. If the panel is empty, the page asks you to add a protein. Its sequence is what this codon table recodes. Vector elements stay on the construct. The host sets the promoter, the translation start, the termination, the secretion signal, and the selection around the recoded insert.",
     ),
-    ("h1", "The Viewer"),
+    ("h1", "Construct Map"),
     (
         "p",
-        "The Viewer is on the right on all three protein tabs. Its tabs are Info and Text. Send to a CRO at the bottom uses the same vendor list and outbound specification as the antibody Viewer, including the acceptance criterion and the CoA result on each analytic.",
+        "Construct Map sits on the right on all three protein tabs. It draws a linear map for each protein on the cloning panel, or for the open draft. When nothing is open yet, it shows a seeded demo receptor map.",
     ),
-    ("h2", "Info"),
-    ("p", "Info summarizes the cloning panel: how many proteins, the ratio, the scheme, and each protein’s id, role, and parts. It also states that no destination backbone is registered, and it lists the expression lines you have set, including any EXP registration."),
+    ("li", "Pop out, Expand, and Contract match the antibody right panels."),
+    ("h1", "QC & Registration"),
+    (
+        "p",
+        "QC & Registration lists checks for the cloning panel and expression plan. Seeded demo checks appear until a protein is on the panel. Send to a CRO uses the same vendor list and outbound specification as Antibody, including the acceptance criterion and the CoA result on each analytic.",
+    ),
     ("li", "Register constructs appears on the Construct tab once a protein is on the cloning panel. It stays off the Protein and Expression tabs. On Construct it stays disabled until a target class, an expression system, a codon table, a codon strategy, and at least one production scenario are all set. Hover the button to see what is still missing. Registering stores one EXP record per selected scenario. The same proteins with the same scenarios stay Registered and are not stored twice."),
-    ("li", "Copy build list puts a plain-text summary of the panel, the scheme, and the expression lines on the clipboard."),
-    ("li", "Publish protein Report downloads a PDF named protein-recipe, followed by the panel id. The report is titled Protein Recipe Report. It lists the scheme, the ratio, each protein’s id, name, accession, role, parts, and translation, the backbone note, and the expression lines."),
+    ("li", "Copy QC report puts the check list on the clipboard."),
+    ("li", "Publish protein Report downloads a PDF named protein-recipe, followed by the panel id."),
     (
         "p",
         "A registration is numbered EXP-001, EXP-002, and so on, on the protein list only. An antibody registration with the same number is a different record. The Expression tab count includes how many protein registrations you have stored. Changing the panel or the expression choice lets you register again.",
-    ),
-    ("h2", "Text and GaaL"),
-    ("p", "Text counts the GaaL assemblies and the protein inserts."),
-    ("li", "One co-transfection copies one job. The product joins the protein ids with a plus sign."),
-    ("li", "One plasmid per protein copies one job per protein."),
-    ("li", "Copy GaaL job copies that JSON. The library is GaaL and the job is golden_gate_assembly."),
-    ("li", "Copy as CSV copies the same rows. The columns match the antibody handoff: build, slot, domain, part, backbone, enzyme, overhang_5, overhang_3, product, and selection."),
-    (
-        "p",
-        "Each insert’s part is the reverse-translated DNA for the translation you checked. The domain is the cloning role. Visible annotation names are included. Hidden annotations are left out. Backbone, enzyme, overhangs, and selection stay empty until a destination plasmid is registered. Point the job at your Geneious Prime library to run the builds.",
     ),
     ("h1", "A short path"),
     ("li", "Press Protein, then New."),
     ("li", "Search UniProt or the proteins already stored here, and select the hit."),
     ("li", "Read the sequence. Check the preferred translation. Set the cloning role and the parts, then add it to the cloning panel."),
-    ("li", "On Construct, choose one co-transfection or one plasmid per protein, then register the constructs."),
+    ("li", "On Construct, choose one co-transfection or one plasmid per protein, then register the constructs from QC & Registration."),
     ("li", "On Expression, set the class, the host, Transient and/or Stable, and the codon method."),
-    ("li", "In the Viewer, publish the recipe or copy the GaaL job."),
+    ("li", "Use Construct Map to inspect the inserts, and QC & Registration to publish the recipe."),
 ]
 
 
