@@ -327,15 +327,19 @@ button.gsv-res{cursor:pointer}
   display:flex; flex-direction:column; gap:8px; flex:1 1 auto; align-self:stretch}
 .basket-stack > .side-dock{flex:1 1 0%; min-height:0}
 .basket-stack > .side-dock.is-collapsed,.basket-stack > .side-dock.is-away{flex:0 0 auto; min-height:0}
-/* Expanded panel fills the remaining right-column height; stay inside the wrap grid (do not use vh min-heights that push under Process Matrix). */
-.basket-stack > .side-dock.is-expanded{flex:1 1 0%; min-height:0}
-.basket-stack:has(> .side-dock.is-expanded) > .side-dock:not(.is-expanded):not(.is-away){flex:0 0 auto; min-height:0}
-.side-dock{display:flex; flex-direction:column; overflow:hidden; min-height:0}
+.side-dock{position:relative; display:flex; flex-direction:column; overflow:hidden; min-height:0}
 .side-dock.is-popped{flex:1; height:100%; border-radius:8px}
 .side-dock.is-away,.side-dock.is-collapsed{height:auto}
 .side-dock.is-collapsed .side-dock-body{display:none}
 .side-dock.is-collapsed .panel-h{border-bottom:0; cursor:pointer}
 .side-dock .panel-h-act .btn:disabled{opacity:.45; cursor:default}
+.side-dock-edge{position:absolute; left:0; right:0; height:8px; z-index:6; cursor:row-resize;
+  border:0; padding:0; background:transparent}
+.side-dock-edge-top{top:-4px}
+.side-dock-edge-bottom{bottom:-4px}
+.side-dock-edge::before{content:''; position:absolute; left:14px; right:14px; top:2px; height:3px;
+  border-radius:99px; background:transparent; transition:background .12s ease}
+.side-dock-edge:hover::before,.side-dock-edge:focus-visible::before,.side-dock-edge:active::before{background:var(--grain)}
 .side-dock-body{flex:1 1 auto; min-height:0; overflow:auto; padding:8px 10px 10px; display:flex; flex-direction:column; gap:8px}
 .cmap-lead{margin:0}
 .cmap-toolbar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; flex:none}
@@ -343,14 +347,6 @@ button.gsv-res{cursor:pointer}
 .cmap-card{border:1px solid var(--rule); border-radius:8px; padding:8px; background:var(--card); min-width:0}
 .cmap-card-h{display:flex; justify-content:space-between; gap:8px; align-items:flex-start; margin-bottom:6px; flex-wrap:wrap}
 .cmap-title{font-size:12.5px; font-weight:650}
-.side-dock.is-expanded .cmap-lead,
-.side-dock.is-expanded .cmap-options,
-.side-dock.is-expanded .cmap-legend,
-.side-dock.is-expanded .cmap-docs,
-.side-dock.is-expanded .cmap-card-h{display:none}
-.side-dock.is-expanded .cmap-card{padding:0; border:0; background:transparent}
-.side-dock.is-expanded .cmap-map-stage{flex:1 1 auto; min-height:0}
-.side-dock.is-expanded .cmap-map-canvas{flex:1 1 auto; min-height:0; justify-content:flex-start}
 .cmap-modes{display:flex; gap:4px; flex:none; flex-wrap:wrap}
 .cmap-map-modes{margin:0 0 6px}
 .cmap-modes .btn[aria-pressed="true"]{background:var(--grain-bg); border-color:transparent; color:var(--grain)}
@@ -358,10 +354,6 @@ button.gsv-res{cursor:pointer}
 .cmap-map-canvas{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:6px}
 .cmap-options{flex:none; width:100%; max-width:none; border:1px solid var(--rule); border-radius:6px; background:var(--panel,#F7F8F9); padding:8px; display:flex; flex-direction:column; gap:6px}
 .cmap-circular{min-height:140px}
-.side-dock.is-expanded .cmap-circular{min-height:160px; width:100%; max-width:220px; margin:0 auto}
-.side-dock.is-expanded .cmap-linear{min-height:64px; width:100%}
-.side-dock.is-expanded .side-dock-body{gap:6px}
-.side-dock.is-expanded .cmap-stack,.side-dock.is-expanded .cmap-card{flex:1 1 auto; min-height:0; display:flex; flex-direction:column}
 .cmap-options-h,.cmap-layout-title{font-size:11px; font-weight:650; color:var(--ink-2); letter-spacing:0.02em; text-transform:uppercase}
 .cmap-seg{display:inline-flex; gap:0; border:1px solid var(--rule); border-radius:6px; overflow:hidden; align-self:flex-start}
 .cmap-seg-primary{box-shadow:0 0 0 1px color-mix(in srgb, var(--grain) 28%, transparent)}
@@ -390,7 +382,6 @@ button.gsv-res{cursor:pointer}
 .csv-stage .gsv-main,.csv-stage .gsv-track{min-width:0; max-width:100%}
 /* Keep General / Tracks under the sequence in the narrow right column so the sequence track stays wide. */
 .csv-stage .gsv-types{flex:none; width:100%; max-height:220px}
-.side-dock.is-expanded .csv-stage .gsv-types{max-height:280px}
 @media (min-width:1100px){
   .cmap-map-stage{align-items:flex-start}
 }
@@ -412,8 +403,6 @@ button.gsv-res{cursor:pointer}
 /* Geneious Prime sequence canvas is light — white/near-white with colored bases. */
 .csv-geneious.gsv-track,.csv-geneious.csv-seq-window{background:#fff; border-color:var(--rule); color:var(--ink);
   max-height:min(42vh,420px); overflow:auto}
-.side-dock.is-expanded .csv-geneious.gsv-track,.side-dock.is-expanded .csv-geneious.csv-seq-window{
-  max-height:min(52vh,560px)}
 .csv-geneious .gsv-line-no,.csv-geneious .gsv-ruler .gsv-res{color:var(--ink-3)}
 .csv-geneious .gsv-res.on{outline-color:var(--grain); background:var(--grain-bg)}
 .csv-geneious .csv-a{color:#d4534a}

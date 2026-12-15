@@ -264,7 +264,7 @@ ANTIBODY: list[tuple[str, str]] = [
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
-    ("li", "Each right panel has Pop out, Expand, and Contract — the same pattern as Process Matrix. Pop out opens that panel in its own window. Expand fills most of the right column (the other right panels fold to their headers). Contract steps it back toward the header and restores the siblings."),
+    ("li", "Each right panel has Pop out. Pop out opens that panel in its own window. Drag the top or bottom edge between stacked right panels to grow or shrink them; the cursor changes on hover. Double-click an edge to reset that panel’s share of the column."),
     ("li", "Theme changes the colors."),
     (
         "p",
@@ -412,14 +412,14 @@ ANTIBODY: list[tuple[str, str]] = [
         "p",
         "Construct Map sits under the Viewer. Each construct opens in Sequence or Map. Sequence is a Geneious Prime–style view: colored bases, a ruler, directed annotation arrows on Insert and Backbone tracks, and an Annotations and Tracks panel that turns tracks and types on or off. Map draws a Geneious-style circular or linear schematic. When nothing is selected yet, seeded demo constructs keep the panel filled. Circular is available when a backbone is present; otherwise the map stays linear.",
     ),
-    ("li", "Pop out opens Construct Map in its own window. Expand fills most of the right column (Viewer and QC fold to headers); Contract steps it back, then folds it to the header."),
+    ("li", "Pop out opens Construct Map in its own window. Drag the shared edges with Viewer and QC to give the map more or less room."),
     ("h1", "QC & Registration"),
     (
         "p",
         "QC & Registration sits under Construct Map on the right. It lists pass, fail, warn, and info checks for the current build, using seeded demo checks until constructs are on the bench. Register constructs is also available here, matching the Viewer.",
     ),
     ("li", "Copy QC report puts the check list on the clipboard."),
-    ("li", "Pop out, Expand, and Contract work the same way as on Construct Map."),
+    ("li", "Pop out and edge drag-resize work the same way as on Construct Map."),
     ("h1", "A short path"),
     ("li", "Press Antibody."),
     ("li", "Open a registered panel, or press New and design the molecule."),
@@ -447,7 +447,7 @@ PROTEIN: list[tuple[str, str]] = [
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
-    ("li", "Each right panel has Pop out, Expand, and Contract — the same pattern as Process Matrix and Antibody. Expand fills most of the right column; Contract steps it back toward the header."),
+    ("li", "Each right panel has Pop out. Drag the edges between stacked right panels to grow or shrink them, the same way as Antibody. Double-click an edge to reset that panel’s share of the column."),
     ("li", "Theme changes the colors."),
     (
         "p",
@@ -591,7 +591,7 @@ PROTEIN: list[tuple[str, str]] = [
         "p",
         "Construct Map sits under the Viewer. Sequence is a Geneious-style amino-acid view with annotation tracks and an Annotations and Tracks panel. Map draws a linear schematic for each protein on the cloning panel, or for the open draft. When nothing is open yet, it shows a seeded demo receptor.",
     ),
-    ("li", "Pop out, Expand, and Contract match the antibody right panels."),
+    ("li", "Pop out and edge drag-resize match the antibody right panels."),
     ("h1", "QC & Registration"),
     (
         "p",
