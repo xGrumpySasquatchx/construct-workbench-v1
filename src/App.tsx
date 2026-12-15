@@ -4,6 +4,7 @@ import mutationsJson from './data/mutations.json';
 import panelsJson from './data/panels.json';
 import seedJson from './data/seed.json';
 import vregionsJson from './data/vregions.json';
+import { BuildPanel } from './components/BuildPanel';
 import { ChainRatios } from './components/ChainRatios';
 import { ConstructCombinations } from './components/ConstructCombinations';
 import { ConstructCount } from './components/ConstructCount';
@@ -20,7 +21,6 @@ import { PanelPick, RequestBench, RequestRail } from './components/RequestBench'
 import { KindSwitch } from './components/ProductKind';
 import { ProteinStage } from './components/ProteinStage';
 import { RightColumn } from './components/RightColumn';
-import { VendorHandoff } from './components/VendorHandoff';
 import { antibodyBasis } from './model/outbound';
 import { antibodyMapDocs } from './model/mapview';
 import { antibodyQc } from './model/qc';
@@ -31,17 +31,23 @@ import { PreferredSequences } from './components/PreferredSequences';
 import { VariableRegions } from './components/VariableRegions';
 import { VLibraryRail } from './components/VLibraryRail';
 import {
+  combinationText,
   groupConstructs,
   planCombinations,
   ungroupConstructs,
 } from './model/combinations';
+import { downloadPdf, textPdf } from './model/pdf';
+import { recipeLines, type RecipePanel } from './model/recipe';
 import { chooseConstruct } from './model/constructs';
 import { EMPTY_DESIGN, matchFormat } from './model/design';
 import {
   CODON_METHODS,
+  TARGET_CLASSES,
+  codonTableName,
   hostById,
   planFullyRegistered,
   planReady,
+  scenarioById,
   scenarioLabel,
   registerExpression,
   withHost,
@@ -75,8 +81,8 @@ import {
   variantList,
 } from './model/library';
 import { applyMutations } from './model/mutations';
-import { planChainRatios } from './model/ratio';
-import { facetsActive, matchingIds, resolve } from './model/selection';
+import { planChainRatios, ratioSummary } from './model/ratio';
+import { emptySel, facetsActive, matchingIds, resolve } from './model/selection';
 import { buildSlots } from './model/slots';
 import type {
   Chain,
@@ -717,6 +723,7 @@ export default function App() {
     state.expression,
     expressionVectors,
   );
+  const canRegister = planReady(state.expression) && expressionVectors.length > 0 && !expressionRegistered;
   const registerTitle = !planReady(state.expression)
     ? 'Choose a production scenario, an expression system, and a codon optimization method on Level 5.'
     : expressionVectors.length === 0
@@ -724,9 +731,51 @@ export default function App() {
       : expressionRegistered
         ? 'These constructs are already registered with this expression choice.'
         : 'Register the current constructs with this expression system and codon method.';
+  const expressionItems = [
+    ...(state.expression.host
+      ? [
+          {
+            id: 'plan',
+            label: hostById(state.expression.host).name,
+            note: [
+              scenarioLabel(state.expression.modes),
+              TARGET_CLASSES.find((target) => target.id === state.expression.targetClass)?.label ?? '',
+              state.expression.codon
+                ? (CODON_METHODS.find((method) => method.id === state.expression.codon)?.label ?? '')
+                : 'Choose a codon method',
+              state.expression.codonTable
+                ? codonTableName(state.expression.host, state.expression.codonTable)
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          },
+        ]
+      : []),
+    ...state.expressionRegistrations.map((record) => ({
+      id: record.id,
+      label: record.id,
+      note: `${scenarioById(record.mode).name} · ${hostById(record.host).name} · ${
+        CODON_METHODS.find((method) => method.id === record.codon)?.label ?? ''
+      } · ${record.vectorIds.length} construct${record.vectorIds.length === 1 ? '' : 's'}`,
+    })),
+  ];
   const mapDocs = antibodyMapDocs(seed, model.buildV);
   const mapDemo = model.buildV.size === 0;
   const qcReport = antibodyQc(seed, model, expressWith, produced, planReady(state.expression));
+  const onRegisterConstructs = () => {
+    const inserts = expressionRows.map((row) => row.insert);
+    setState((s) => {
+      const records = registerExpression(
+        s.expressionRegistrations,
+        s.expression,
+        expressionVectors,
+        inserts,
+      );
+      if (!records.length) return s;
+      return { ...s, expressionRegistrations: [...records, ...s.expressionRegistrations] };
+    });
+  };
 
   return (
     <>
@@ -1345,29 +1394,122 @@ export default function App() {
         )}
 
         <RightColumn
-          mapDocs={mapDocs}
-          mapDemo={mapDemo}
-          report={qcReport}
-          showRegister={grain === 'con' && expressWith > 0 && produced > 0}
-          registered={expressionRegistered}
-          registerTitle={registerTitle}
-          onRegister={() => {
-            const inserts = expressionRows.map((row) => row.insert);
-            setState((s) => {
-              const records = registerExpression(
-                s.expressionRegistrations,
-                s.expression,
-                expressionVectors,
-                inserts,
-              );
-              if (!records.length) return s;
-              return { ...s, expressionRegistrations: [...records, ...s.expressionRegistrations] };
-            });
-          }}
-          qcExtras={
-            <VendorHandoff
-              specs={state.outboundSpecs}
-              basis={antibodyBasis({
+          viewer={
+            <BuildPanel
+              seed={seed}
+              model={model}
+              sel={panelReady ? { ...state.sel, chn: {}, mut: {} } : state.sel}
+              variants={state.variants}
+              assign={state.assign}
+              library={state.library}
+              mutations={mutations}
+              presets={state.presets}
+              requestItems={
+                openRequest?.status === 'draft' && openRequest.drafts.length
+                  ? openRequest.drafts.map((draft) => ({
+                      id: draft.id,
+                      label: draft.name,
+                      note: [draft.id.startsWith('MOL-') ? draft.id : '', draft.formatId ?? '']
+                        .filter(Boolean)
+                        .join(' · '),
+                    }))
+                  : activePanel && model.buildC.size
+                    ? [{ id: activePanel.id, label: activePanel.name, note: activePanel.id }]
+                    : []
+              }
+              expressionItems={expressionItems}
+              canRegister={canRegister}
+              registered={expressionRegistered}
+              registerTitle={registerTitle}
+              showRegister={grain === 'con' && expressWith > 0 && produced > 0}
+              ratioText={ratioSummary(ratioPlan)}
+              combinationText={combinationText(combinations)}
+              ratioByVector={ratioByVector}
+              comboByVector={comboByVector}
+              onPublish={() => {
+                const chapter = (panel: (typeof book.panels)[number]): RecipePanel => ({
+                  id: panel.id,
+                  name: panel.name,
+                  requestId: panel.requestId,
+                  project: panel.project,
+                  molecules: book.molecules
+                    .filter((molecule) => molecule.panelId === panel.id)
+                    .map((molecule) => ({ id: molecule.id, name: molecule.name, formatId: molecule.formatId })),
+                  chains: panel.chainIds.map((uid) => {
+                    const archetype = uid.replace(/^LCH-/, '');
+                    return { id: uid, name: seed.chains.find((chain) => chain.id === archetype)?.name ?? archetype };
+                  }),
+                });
+                const extras = book.panels.filter((panel) => panel.id.startsWith('PN-R') && panel.id !== activePanel?.id);
+                const panels = [...(activePanel ? [chapter(activePanel)] : []), ...extras.map(chapter)];
+                const bytes = textPdf(
+                  recipeLines({
+                    generatedOn: new Date().toISOString().slice(0, 10),
+                    activePanelId: activePanel?.id ?? null,
+                    panels,
+                    buildChains: seed.chains
+                      .filter((chain) => model.buildC.has(chain.id))
+                      .map((chain) => ({ id: chain.id, name: chain.name })),
+                    regions: expressionRows.map((row) => ({
+                      vector: row.vector,
+                      domain: row.domain,
+                      insert: row.insert,
+                    })),
+                    mutations: mutations
+                      .filter((mutation) => model.buildM.has(mutation.id))
+                      .map((mutation) => ({ id: mutation.id, name: mutation.name })),
+                    combinations: combinations.map((combo) => ({
+                      label: combo.label,
+                      members: combo.vectorIds.join(' + '),
+                    })),
+                    ratioLines: ratioSummary(ratioPlan).split('\n').filter(Boolean),
+                    expressionLines: [
+                      state.expression.modes.length ? scenarioLabel(state.expression.modes) : '',
+                      state.expression.host ? hostById(state.expression.host).name : '',
+                      state.expression.codon
+                        ? (CODON_METHODS.find((method) => method.id === state.expression.codon)?.label ?? '')
+                        : '',
+                      state.expression.host && state.expression.codonTable
+                        ? codonTableName(state.expression.host, state.expression.codonTable)
+                        : '',
+                      ...state.expressionRegistrations.map(
+                        (record) =>
+                          `${record.id}  ${scenarioById(record.mode).name}  ${hostById(record.host).name}  ${record.registeredAt}`,
+                      ),
+                    ].filter(Boolean),
+                  }),
+                );
+                const fileId = panels.length === 1 ? panels[0].id : 'panels';
+                downloadPdf(`protein-recipe-${fileId}.pdf`, bytes);
+              }}
+              onRegister={onRegisterConstructs}
+              onReset={() => setState((s) => ({ ...s, sel: emptySel() }))}
+              onRuleOut={(id) => setMark('con', id, 'out')}
+              onRestore={(g, id) =>
+                setState((s) => {
+                  if (g !== 'fmt' && g !== 'chn' && g !== 'con' && g !== 'mut') return s;
+                  const next = cloneSel(s.sel);
+                  delete next[g][id];
+                  return { ...s, sel: next };
+                })
+              }
+              onSavePreset={(name) =>
+                setState((s) => ({
+                  ...s,
+                  presets: [...s.presets, { name, n: model.buildV.size, sel: cloneSel(s.sel) }],
+                }))
+              }
+              onApplyPreset={(i) =>
+                setState((s) => ({
+                  ...s,
+                  sel: cloneSel(s.presets[i]?.sel ?? emptySel()),
+                }))
+              }
+              onDeletePreset={(i) =>
+                setState((s) => ({ ...s, presets: s.presets.filter((_, j) => j !== i) }))
+              }
+              outboundSpecs={state.outboundSpecs}
+              outboundBasis={antibodyBasis({
                 panelId: activePanel?.id ?? '',
                 format: seed.formats.find((format) => activePanel?.formatIds.includes(format.id)),
                 chains: seed.chains.filter((chain) => model.buildC.has(chain.id)),
@@ -1375,9 +1517,16 @@ export default function App() {
                 hostName: state.expression.host ? hostById(state.expression.host).name : '',
                 hostScale: state.expression.host ? hostById(state.expression.host).scale : '',
               })}
-              onChange={(outboundSpecs) => setState((current) => ({ ...current, outboundSpecs }))}
+              onOutbound={(outboundSpecs) => setState((current) => ({ ...current, outboundSpecs }))}
             />
           }
+          mapDocs={mapDocs}
+          mapDemo={mapDemo}
+          report={qcReport}
+          showRegister={grain === 'con' && expressWith > 0 && produced > 0}
+          registered={expressionRegistered}
+          registerTitle={registerTitle}
+          onRegister={onRegisterConstructs}
           columnOpen={sides.layout.rightOpen}
           onFoldColumn={() => sides.toggle('right')}
           fold={<FoldBtn side="right" open={sides.layout.rightOpen} onClick={() => sides.toggle('right')} />}

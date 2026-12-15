@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ConstructMapDoc, MapFeature } from '../model/mapview';
+import { ConstructSequenceViewer } from './ConstructSequenceViewer';
 import { DockableShell, useDockablePanel } from './panelChrome';
 
 function featurePath(f: MapFeature, length: number, width: number, y: number, h: number): string {
@@ -25,7 +26,7 @@ function LinearMap({ doc, width = 280 }: { doc: ConstructMapDoc; width?: number 
         {doc.name}
       </text>
       <text x={width} y={12} textAnchor="end" className="cmap-muted">
-        {doc.length.toLocaleString()} {doc.circular ? 'bp' : 'aa'}
+        {doc.length.toLocaleString()} {doc.circular ? 'bp' : doc.alphabet === 'protein' ? 'aa' : 'bp'}
       </text>
       {rows.map((features, row) => {
         const y = 22 + row * gap;
@@ -99,6 +100,7 @@ function CircularMap({ doc, size = 160 }: { doc: ConstructMapDoc; size?: number 
 }
 
 function MapCard({ doc }: { doc: ConstructMapDoc }) {
+  const [view, setView] = useState<'map' | 'sequence'>('sequence');
   const [mode, setMode] = useState<'circular' | 'linear'>(doc.circular ? 'circular' : 'linear');
   const canCircular = doc.circular;
   return (
@@ -108,39 +110,58 @@ function MapCard({ doc }: { doc: ConstructMapDoc }) {
           <div className="cmap-title">{doc.name}</div>
           <div className="sm">{doc.note}</div>
         </div>
-        <div className="cmap-modes" role="group" aria-label="Map layout">
+        <div className="cmap-modes" role="group" aria-label="Construct view">
           <button
             className="btn sm"
             type="button"
-            aria-pressed={mode === 'circular'}
-            disabled={!canCircular}
-            title={canCircular ? 'Circular map' : 'No backbone — linear only'}
-            onClick={() => setMode('circular')}
+            aria-pressed={view === 'sequence'}
+            onClick={() => setView('sequence')}
           >
-            Circular
+            Sequence
           </button>
-          <button
-            className="btn sm"
-            type="button"
-            aria-pressed={mode === 'linear'}
-            onClick={() => setMode('linear')}
-          >
-            Linear
+          <button className="btn sm" type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>
+            Map
           </button>
         </div>
       </div>
-      {mode === 'circular' && canCircular ? <CircularMap doc={doc} /> : <LinearMap doc={doc} />}
-      <ul className="cmap-legend">
-        {doc.features.slice(0, 8).map((f) => (
-          <li key={f.id}>
-            <span className="cmap-swatch" style={{ background: f.color }} />
-            <span>{f.name}</span>
-            <span className="sm">
-              {f.start}–{f.end}
-            </span>
-          </li>
-        ))}
-      </ul>
+      {view === 'sequence' ? (
+        <ConstructSequenceViewer doc={doc} />
+      ) : (
+        <>
+          <div className="cmap-modes cmap-map-modes" role="group" aria-label="Map layout">
+            <button
+              className="btn sm"
+              type="button"
+              aria-pressed={mode === 'circular'}
+              disabled={!canCircular}
+              title={canCircular ? 'Circular map' : 'No backbone — linear only'}
+              onClick={() => setMode('circular')}
+            >
+              Circular
+            </button>
+            <button
+              className="btn sm"
+              type="button"
+              aria-pressed={mode === 'linear'}
+              onClick={() => setMode('linear')}
+            >
+              Linear
+            </button>
+          </div>
+          {mode === 'circular' && canCircular ? <CircularMap doc={doc} /> : <LinearMap doc={doc} />}
+          <ul className="cmap-legend">
+            {doc.features.slice(0, 8).map((f) => (
+              <li key={f.id}>
+                <span className="cmap-swatch" style={{ background: f.color }} />
+                <span>{f.name}</span>
+                <span className="sm">
+                  {f.start}–{f.end}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
@@ -158,6 +179,9 @@ export function ConstructMapPanel({
     popoutName: 'construct-workbench-construct-map',
   });
   const list = useMemo(() => docs, [docs]);
+  // Sequence cards are tall; show one at a time so the Geneious layout stays readable in the right column.
+  const [activeId, setActiveId] = useState(list[0]?.id ?? '');
+  const active = list.find((doc) => doc.id === activeId) ?? list[0];
 
   return (
     <DockableShell
@@ -172,14 +196,27 @@ export function ConstructMapPanel({
     >
       <p className="sm cmap-lead">
         {demo
-          ? 'Seeded demo constructs until a selection is on the bench. Circular when a backbone is present; otherwise linear.'
-          : 'Maps follow the current selection. Circular when a backbone is present; otherwise linear. Expand lengthens the axis.'}
+          ? 'Seeded demo constructs until a selection is on the bench. Sequence view follows Geneious Prime annotations and tracks; Map stays circular when a backbone is present.'
+          : 'Sequence view matches Geneious-style annotations, tracks, and layout. Map stays circular when a backbone is present; otherwise linear.'}
       </p>
-      <div className="cmap-stack">
-        {list.map((doc) => (
-          <MapCard key={doc.id} doc={doc} />
-        ))}
-      </div>
+      {list.length > 1 ? (
+        <div className="cmap-modes" role="tablist" aria-label="Construct documents">
+          {list.map((doc) => (
+            <button
+              key={doc.id}
+              className="btn sm"
+              type="button"
+              role="tab"
+              aria-selected={active?.id === doc.id}
+              aria-pressed={active?.id === doc.id}
+              onClick={() => setActiveId(doc.id)}
+            >
+              {doc.name}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="cmap-stack">{active ? <MapCard key={active.id} doc={active} /> : null}</div>
     </DockableShell>
   );
 }

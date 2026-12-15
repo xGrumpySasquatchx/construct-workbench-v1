@@ -27,8 +27,49 @@ export interface ConstructMapDoc {
   name: string;
   length: number;
   circular: boolean;
+  /** Nucleotide constructs use DNA; protein drafts use amino acids. */
+  alphabet: 'dna' | 'protein';
+  /** Optional real residues; otherwise a deterministic dummy sequence is synthesized. */
+  sequence?: string;
   features: MapFeature[];
   note: string;
+}
+
+/** Sequence for a map document: real residues when present, else seeded dummy DNA/protein. */
+export function mapDocSequence(doc: ConstructMapDoc): string {
+  if (doc.sequence && doc.sequence.length) {
+    if (doc.sequence.length === doc.length) return doc.sequence;
+    if (doc.sequence.length > doc.length) return doc.sequence.slice(0, doc.length);
+    return doc.sequence.padEnd(doc.length, doc.alphabet === 'protein' ? 'A' : 'N');
+  }
+  if (doc.alphabet === 'protein') {
+    const aa = 'ACDEFGHIKLMNPQRSTVWY';
+    let h = 0;
+    for (let i = 0; i < doc.id.length; i++) h = (h * 33 + doc.id.charCodeAt(i)) >>> 0;
+    let out = '';
+    for (let i = 0; i < doc.length; i++) {
+      h = (h * 1664525 + 1013904223) >>> 0;
+      out += aa[h % aa.length];
+    }
+    return out;
+  }
+  const bases = 'ACGT';
+  let h = 0;
+  for (let i = 0; i < doc.id.length; i++) h = (h * 33 + doc.id.charCodeAt(i)) >>> 0;
+  const chars = new Array<string>(doc.length);
+  for (let i = 0; i < doc.length; i++) {
+    h = (h * 1664525 + 1013904223) >>> 0;
+    chars[i] = bases[h % 4];
+  }
+  // Bias insert spans toward AT-rich dummy CDS-like content for readability in the viewer.
+  for (const f of doc.features) {
+    if (f.track !== 'insert') continue;
+    for (let pos = Math.max(1, f.start); pos <= Math.min(doc.length, f.end); pos++) {
+      h = (h * 1103515245 + 12345) >>> 0;
+      chars[pos - 1] = 'ATGC'[h % 4];
+    }
+  }
+  return chars.join('');
 }
 
 const DEMO_VECTOR_IDS = ['pDM-scFv-His', 'pDM-HC-IgG1-WT', 'pDM-LC-kappa-WT'] as const;
@@ -97,6 +138,7 @@ export function vectorMapDoc(vector: Vector): ConstructMapDoc {
     name: vector.id,
     length,
     circular: true,
+    alphabet: 'dna',
     features: features.filter((f) => f.end > f.start && f.start <= length),
     note: [vector.role, vector.fam, vector.method].filter(Boolean).join(' · '),
   };
@@ -133,6 +175,8 @@ export function proteinMapDoc(draft: ProteinDraft): ConstructMapDoc {
     name: draft.name,
     length,
     circular: false,
+    alphabet: 'protein',
+    sequence: sequence || undefined,
     features,
     note: [draft.role, draft.sequence?.accession, `${length} aa`].filter(Boolean).join(' · '),
   };
@@ -164,6 +208,7 @@ export function proteinMapDocs(drafts: ProteinDraft[], activeId: string | null):
       name: 'Demo receptor (seeded)',
       length: 320,
       circular: false,
+      alphabet: 'protein',
       features: [
         feature('demo-sig', 'Signal', 1, 18, MAP_COLORS.promoter, 'insert'),
         feature('demo-ecd', 'Extracellular', 19, 210, MAP_COLORS.domain, 'insert'),
