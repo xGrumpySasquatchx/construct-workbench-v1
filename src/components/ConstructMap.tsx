@@ -252,7 +252,7 @@ function MapLayoutToggle({
 }
 
 function MapCard({ doc }: { doc: ConstructMapDoc }) {
-  const [view, setView] = useState<'map' | 'sequence'>('map');
+  const [view, setView] = useState<'map' | 'sequence'>('sequence');
   const [mode, setMode] = useState<LayoutMode>(doc.circular ? 'circular' : 'linear');
   const canCircular = doc.circular;
   const layout: LayoutMode = mode === 'circular' && canCircular ? 'circular' : 'linear';
@@ -269,21 +269,21 @@ function MapCard({ doc }: { doc: ConstructMapDoc }) {
             className="btn sm"
             type="button"
             role="tab"
-            aria-selected={view === 'map'}
-            aria-pressed={view === 'map'}
-            onClick={() => setView('map')}
-          >
-            Map
-          </button>
-          <button
-            className="btn sm"
-            type="button"
-            role="tab"
             aria-selected={view === 'sequence'}
             aria-pressed={view === 'sequence'}
             onClick={() => setView('sequence')}
           >
             Sequence
+          </button>
+          <button
+            className="btn sm"
+            type="button"
+            role="tab"
+            aria-selected={view === 'map'}
+            aria-pressed={view === 'map'}
+            onClick={() => setView('map')}
+          >
+            Map
           </button>
         </div>
       </div>
@@ -367,8 +367,8 @@ export function ConstructMapPanel({
     >
       <p className="sm cmap-lead">
         {demo
-          ? 'Seeded demo constructs until a selection is on the bench. Map defaults to Geneious-style Circular / Linear; Sequence keeps annotation tracks.'
-          : 'Map matches Geneious Prime circular and linear overviews. Use Circular / Linear to switch layout; Sequence keeps annotation tracks and residues.'}
+          ? 'Seeded demo constructs until a selection is on the bench. Sequence defaults to a Geneious-style black track with annotations, residues, and Translation together.'
+          : 'Sequence matches Geneious: annotations and residues on one black track, with Translation. Map keeps Circular / Linear overviews.'}
       </p>
       {list.length > 1 ? (
         <div className="cmap-modes" role="tablist" aria-label="Construct documents">

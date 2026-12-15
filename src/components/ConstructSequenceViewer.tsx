@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { ConstructMapDoc, MapFeature } from '../model/mapview';
 import { mapDocSequence } from '../model/mapview';
+import { characterizedTranslations, translateDna } from '../model/sequences';
 
 const ZOOMS = [50, 100, 200, 400];
-/** Per-base button rendering stays readable only for short documents. */
-const LETTER_LIMIT = 480;
+/** Letter grid stays readable when wrapped; long linear rows still use a window. */
+const LINEAR_LETTER_LIMIT = 600;
 
 type TrackKey = MapFeature['track'];
 
@@ -25,37 +26,14 @@ function residueClass(residue: string): string {
   return 'gsv-other';
 }
 
-function featurePath(f: MapFeature, length: number, width: number, y: number, h: number): string {
-  const x1 = ((Math.max(1, f.start) - 1) / length) * width;
-  const x2 = (Math.min(length, f.end) / length) * width;
-  const tip = Math.min(10, Math.max(5, (x2 - x1) * 0.14));
-  if (x2 - x1 < tip + 4) {
-    return `M${x1},${y} H${x2} V${y + h} H${x1} Z`;
-  }
-  return `M${x1},${y} H${x2 - tip} L${x2},${y + h / 2} L${x2 - tip},${y + h} H${x1} Z`;
-}
-
-function lanesFor(features: MapFeature[]): { feature: MapFeature; lane: number }[] {
-  const ordered = [...features].sort((a, b) => a.start - b.start || a.end - b.end || a.name.localeCompare(b.name));
-  const ends: number[] = [];
-  return ordered.map((feature) => {
-    let lane = ends.findIndex((end) => end < feature.start);
-    if (lane < 0) {
-      lane = ends.length;
-      ends.push(feature.end);
-    } else {
-      ends[lane] = feature.end;
-    }
-    return { feature, lane };
-  });
-}
-
-function sequenceRows(length: number, perLine: number): { start: number; end: number }[] {
-  const rows: { start: number; end: number }[] = [];
-  for (let start = 1; start <= length; start += perLine) {
-    rows.push({ start, end: Math.min(length, start + perLine - 1) });
-  }
-  return rows;
+function labelContrast(hex: string): string {
+  const raw = hex.replace('#', '');
+  if (raw.length < 6) return '#141414';
+  const r = Number.parseInt(raw.slice(0, 2), 16);
+  const g = Number.parseInt(raw.slice(2, 4), 16);
+  const b = Number.parseInt(raw.slice(4, 6), 16);
+  const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luma > 0.62 ? '#141414' : '#FFFFFF';
 }
 
 function featureType(f: MapFeature): string {
@@ -81,16 +59,56 @@ function highlightClass(feature: MapFeature, highlight: string): string {
   return haystack.includes(query) ? 'is-hit' : 'is-dim';
 }
 
-/** Geneious Prime–style sequence view for a construct map document. */
+function sequenceRows(length: number, perLine: number): { start: number; end: number }[] {
+  const rows: { start: number; end: number }[] = [];
+  for (let start = 1; start <= length; start += perLine) {
+    rows.push({ start, end: Math.min(length, start + perLine - 1) });
+  }
+  return rows;
+}
+
+function lanesFor(features: MapFeature[], row: { start: number; end: number }): { feature: MapFeature; lane: number; start: number; end: number }[] {
+  const overlapping = features
+    .filter((f) => f.end >= row.start && f.start <= row.end)
+    .map((f) => ({
+      feature: f,
+      start: Math.max(row.start, f.start),
+      end: Math.min(row.end, f.end),
+    }))
+    .sort((a, b) => a.start - b.start || a.end - b.end || a.feature.name.localeCompare(b.feature.name));
+  const ends: number[] = [];
+  return overlapping.map((item) => {
+    let lane = ends.findIndex((end) => end < item.start);
+    if (lane < 0) {
+      lane = ends.length;
+      ends.push(item.end);
+    } else {
+      ends[lane] = item.end;
+    }
+    return { ...item, lane };
+  });
+}
+
+/** Frame-1 translation glyph under each codon (middle base), Geneious-style. */
+function translationAt(dna: string, position: number): string {
+  const i = position - 1;
+  if (i < 0 || i >= dna.length) return '';
+  const codonStart = Math.floor(i / 3) * 3;
+  if (i !== codonStart + 1 && !(codonStart + 2 >= dna.length && i === codonStart)) return '';
+  const codon = dna.slice(codonStart, codonStart + 3);
+  if (codon.length < 3) return '';
+  return translateDna(codon);
+}
+
+/** Geneious Prime–style sequence view: black track, annotations + residues together, Translation. */
 export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
   const sequence = useMemo(() => mapDocSequence(doc), [doc]);
   const isProtein = doc.alphabet === 'protein';
-  const longDoc = sequence.length > LETTER_LIMIT;
   const [zoom, setZoom] = useState(100);
   const [wrapped, setWrapped] = useState(true);
-  const [showCircularOverview, setShowCircularOverview] = useState(doc.circular);
-  const [showLinearView, setShowLinearView] = useState(true);
+  const [showCircularOverview, setShowCircularOverview] = useState(false);
   const [showSequence, setShowSequence] = useState(true);
+  const [showTranslation, setShowTranslation] = useState(true);
   const [showAnnotations, setShowAnnotations] = useState(true);
   const [hiddenTracks, setHiddenTracks] = useState<Set<TrackKey>>(() => new Set());
   const [hiddenTypes, setHiddenTypes] = useState<Set<string>>(() => new Set());
@@ -98,6 +116,11 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
   const [cursor, setCursor] = useState(1);
   const [trackWidth, setTrackWidth] = useState(0);
   const trackRef = useRef<HTMLDivElement>(null);
+
+  const reverseDna = useMemo(() => {
+    if (!isProtein) return '';
+    return characterizedTranslations(doc.id, sequence)[0]?.dna ?? '';
+  }, [doc.id, isProtein, sequence]);
 
   useEffect(() => {
     const node = trackRef.current;
@@ -107,11 +130,13 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
     const observer = new ResizeObserver(update);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [doc.id, doc.length]);
+  }, [doc.id, doc.length, wrapped, zoom]);
 
   const zoomIndex = Math.max(0, ZOOMS.indexOf(zoom));
   const letters = zoom >= 200;
-  const cell = letters ? Math.round((zoom / 100) * (isProtein ? 28 : 12)) : Math.round((zoom / 100) * (isProtein ? 18 : 9));
+  const cell = letters
+    ? Math.round((zoom / 100) * (isProtein ? 28 : 14))
+    : Math.round((zoom / 100) * (isProtein ? 18 : 11));
   const at = Math.min(sequence.length, Math.max(1, cursor));
 
   const visibleFeatures = doc.features.filter(
@@ -131,9 +156,9 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
     .sort((a, b) => a.type.localeCompare(b.type));
 
   const jump = (type: string, direction: 1 | -1) => {
-    const starts = [
-      ...new Set(doc.features.filter((f) => featureType(f) === type).map((f) => f.start)),
-    ].sort((a, b) => a - b);
+    const starts = [...new Set(doc.features.filter((f) => featureType(f) === type).map((f) => f.start))].sort(
+      (a, b) => a - b,
+    );
     if (!starts.length) return;
     const next =
       direction > 0
@@ -142,14 +167,28 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
     setCursor(next);
   };
 
-  const useLetterGrid = !longDoc;
-  const perLine =
+  // Long plasmids must keep a stable column count — fitting one cell-width into a narrow
+  // right column would create thousands of 8-base rows and blow out the panel height.
+  const longDoc = sequence.length > LINEAR_LETTER_LIMIT;
+  const useLetterGrid = !longDoc || wrapped;
+  const fitted =
     useLetterGrid && wrapped && trackWidth > 0
       ? Math.max(8, Math.floor((trackWidth - 16) / Math.max(6, cell)))
-      : useLetterGrid
-        ? sequence.length
-        : 0;
+      : 0;
+  const perLine = !useLetterGrid
+    ? 0
+    : wrapped
+      ? longDoc
+        ? Math.max(40, Math.min(60, fitted || 60))
+        : Math.max(8, fitted || 40)
+      : sequence.length;
   const rows = useLetterGrid ? sequenceRows(sequence.length, Math.max(1, perLine || sequence.length)) : [];
+
+  const translationHint = isProtein
+    ? reverseDna
+      ? reverseDna.slice((at - 1) * 3, at * 3)
+      : ''
+    : translationAt(sequence, at);
 
   return (
     <section className="csv gsv" aria-label={`${doc.name} sequence view`}>
@@ -177,19 +216,30 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
         <button
           type="button"
           className="btn sm"
+          aria-pressed={showTranslation}
+          onClick={() => setShowTranslation((v) => !v)}
+          title={isProtein ? 'Show reverse translation under residues' : 'Show amino-acid translation under nucleotides'}
+        >
+          Translation
+        </button>
+        <button
+          type="button"
+          className="btn sm"
           aria-pressed={showAnnotations}
           onClick={() => setShowAnnotations((v) => !v)}
         >
           Annotations
         </button>
-        {useLetterGrid ? (
-          <button type="button" className="btn sm" aria-pressed={wrapped} onClick={() => setWrapped((v) => !v)}>
-            Wrap
-          </button>
-        ) : null}
+        <button type="button" className="btn sm" aria-pressed={!wrapped} onClick={() => setWrapped(false)}>
+          Linear
+        </button>
+        <button type="button" className="btn sm" aria-pressed={wrapped} onClick={() => setWrapped(true)}>
+          Wrap
+        </button>
       </div>
       <p className="sm gsv-inspect">
         {at} {sequence[at - 1] ?? ''}
+        {translationHint ? ` ${translationHint}` : ''}
         {covering.length ? ` · ${covering.map((f) => f.name).join(', ')}` : ''}
         {` · ${sequence.length.toLocaleString()} ${isProtein ? 'aa' : 'bp'}`}
       </p>
@@ -200,19 +250,11 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
               <SequenceCircularOverview doc={doc} features={visibleFeatures} cursor={at} onCursor={setCursor} />
             </div>
           ) : null}
-          {showLinearView && showAnnotations ? (
-            <ScaledTracks
-              features={visibleFeatures}
-              length={sequence.length}
-              highlight={highlight}
-              onCursor={setCursor}
-            />
-          ) : null}
-          {showSequence ? (
+          {showSequence || showAnnotations || showTranslation ? (
             useLetterGrid ? (
               <div
                 ref={trackRef}
-                className={`gsv-track csv-track${wrapped ? ' wrap' : ' linear'}`}
+                className={`gsv-track csv-track csv-geneious${wrapped ? ' wrap' : ' linear'}`}
                 style={{ '--gsv-cell': `${cell}px` } as CSSProperties}
               >
                 <div className="gsv-lines">
@@ -221,10 +263,14 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
                       key={row.start}
                       row={row}
                       sequence={sequence}
+                      reverseDna={reverseDna}
                       isProtein={isProtein}
                       letters={letters}
                       cursor={at}
                       wrapped={wrapped}
+                      showSequence={showSequence}
+                      showTranslation={showTranslation}
+                      showAnnotations={showAnnotations}
                       features={visibleFeatures}
                       highlight={highlight}
                       onCursor={setCursor}
@@ -239,13 +285,17 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
                 cursor={at}
                 onCursor={setCursor}
                 trackRef={trackRef}
+                features={visibleFeatures}
+                showAnnotations={showAnnotations}
+                showTranslation={showTranslation}
+                reverseDna={reverseDna}
               />
             )
           ) : null}
         </div>
         <aside className="gsv-types csv-options" aria-label="Annotations and Tracks">
           <h4>General</h4>
-          <div className="csv-layout-toggles" role="group" aria-label="Circular and Linear">
+          <div className="csv-layout-toggles" role="group" aria-label="Sequence display">
             <label className={`cmap-check${showCircularOverview && doc.circular ? ' is-on' : ''}${doc.circular ? '' : ' is-disabled'}`}>
               <input
                 type="checkbox"
@@ -258,26 +308,24 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
                 <em>Overview</em>
               </span>
             </label>
-            <label className={`cmap-check${showLinearView ? ' is-on' : ''}`}>
+            <label className={`cmap-check${showTranslation ? ' is-on' : ''}`}>
               <input
                 type="checkbox"
-                checked={showLinearView}
-                onChange={(event) => setShowLinearView(event.target.checked)}
+                checked={showTranslation}
+                onChange={(event) => setShowTranslation(event.target.checked)}
               />
               <span>
-                <strong>Linear</strong>
-                <em>View</em>
+                <strong>Translation</strong>
+                <em>{isProtein ? 'Reverse translation' : 'Amino acids under DNA'}</em>
               </span>
             </label>
-            {useLetterGrid ? (
-              <label className={`cmap-check${wrapped ? ' is-on' : ''}`}>
-                <input type="checkbox" checked={wrapped} onChange={(event) => setWrapped(event.target.checked)} />
-                <span>
-                  <strong>Wrap</strong>
-                  <em>Fit rows to width</em>
-                </span>
-              </label>
-            ) : null}
+            <label className={`cmap-check${wrapped ? ' is-on' : ''}`}>
+              <input type="checkbox" checked={wrapped} onChange={(event) => setWrapped(event.target.checked)} />
+              <span>
+                <strong>Wrap</strong>
+                <em>Fit rows to width</em>
+              </span>
+            </label>
           </div>
           <h4>Annotations and Tracks</h4>
           <label className="seq-check">
@@ -295,10 +343,7 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
             aria-label="Highlight annotations"
             onChange={(event) => setHighlight(event.target.value)}
           />
-          <p className="sm">
-            Tracks stack under the sequence like Geneious. Uncheck a track or type to hide it; annotations stay on the
-            document.
-          </p>
+          <p className="sm">Annotations draw on the same black sequence track as the residues, like Geneious.</p>
           {tracksPresent.length ? (
             <ul className="gsv-type-list" aria-label="Tracks">
               {tracksPresent.map((track) => (
@@ -365,16 +410,6 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
       </div>
     </section>
   );
-}
-
-function labelContrast(hex: string): string {
-  const raw = hex.replace('#', '');
-  if (raw.length < 6) return '#141414';
-  const r = Number.parseInt(raw.slice(0, 2), 16);
-  const g = Number.parseInt(raw.slice(2, 4), 16);
-  const b = Number.parseInt(raw.slice(4, 6), 16);
-  const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luma > 0.62 ? '#141414' : '#FFFFFF';
 }
 
 function SequenceCircularOverview({
@@ -457,112 +492,49 @@ function SequenceCircularOverview({
   );
 }
 
-function ScaledTracks({
-  features,
-  length,
-  highlight,
-  onCursor,
-}: {
-  features: MapFeature[];
-  length: number;
-  highlight: string;
-  onCursor: (position: number) => void;
-}) {
-  const tracks: TrackKey[] = ['insert', 'backbone'];
-  const width = 320;
-  return (
-    <div className="gsv-overview csv-overview" aria-label="Annotation tracks">
-      <p className="sm">
-        {features.length} annotation{features.length === 1 ? '' : 's'} · Geneious-style directed arrows
-      </p>
-      {tracks.map((track) => {
-        const inTrack = features.filter((f) => f.track === track);
-        if (!inTrack.length) return null;
-        const placed = lanesFor(inTrack);
-        const laneCount = placed.reduce((max, item) => Math.max(max, item.lane + 1), 0);
-        const rowH = 14;
-        const height = 4 + laneCount * (rowH + 4);
-        return (
-          <div key={track} className="csv-track-row">
-            <div className="csv-track-label sm">{track === 'insert' ? 'Insert' : 'Backbone'}</div>
-            <svg className="cmap-svg" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`${track} track`}>
-              <line x1={0} y1={height - 1} x2={width} y2={height - 1} className="cmap-ruler" />
-              {placed.map(({ feature, lane }) => {
-                const y = 2 + lane * (rowH + 4);
-                return (
-                  <path
-                    key={feature.id}
-                    d={featurePath(feature, length, width, y, rowH)}
-                    fill={feature.color}
-                    stroke="rgba(0,0,0,.25)"
-                    strokeWidth={0.6}
-                    className={highlightClass(feature, highlight)}
-                    style={{ cursor: 'pointer' }}
-                    onClick={() => onCursor(feature.start)}
-                  >
-                    <title>{`${feature.name} · ${feature.start}–${feature.end}`}</title>
-                  </path>
-                );
-              })}
-            </svg>
-          </div>
-        );
-      })}
-      <div className="gsv-overview-scale" aria-hidden="true">
-        <span>1</span>
-        <span>{length.toLocaleString()}</span>
-      </div>
-    </div>
-  );
-}
-
 function SequenceWindow({
   sequence,
   isProtein,
   cursor,
   onCursor,
   trackRef,
+  features,
+  showAnnotations,
+  showTranslation,
+  reverseDna,
 }: {
   sequence: string;
   isProtein: boolean;
   cursor: number;
   onCursor: (position: number) => void;
   trackRef: RefObject<HTMLDivElement | null>;
+  features: MapFeature[];
+  showAnnotations: boolean;
+  showTranslation: boolean;
+  reverseDna: string;
 }) {
   const cols = 60;
-  const rows: string[] = [];
-  for (let i = 0; i < sequence.length; i += cols) {
-    rows.push(sequence.slice(i, i + cols));
-  }
+  const rows = sequenceRows(sequence.length, cols);
   return (
-    <div ref={trackRef} className="csv-seq-window" aria-label={isProtein ? 'Amino acids' : 'Nucleotides'}>
-      {rows.map((row, index) => {
-        const start = index * cols + 1;
-        return (
-          <div key={start}>
-            <span className="sm" style={{ display: 'inline-block', width: 52 }}>
-              {start}
-            </span>
-            {row.split('').map((ch, offset) => {
-              const pos = start + offset;
-              const cls = isProtein ? residueClass(ch) : baseClass(ch);
-              return (
-                <button
-                  key={pos}
-                  type="button"
-                  data-pos={pos}
-                  className={`gsv-res ${cls}${pos === cursor ? ' on' : ''}`}
-                  style={{ width: '1.05ch', minWidth: '1.05ch', display: 'inline-block' }}
-                  aria-pressed={pos === cursor}
-                  onClick={() => onCursor(pos)}
-                >
-                  {ch}
-                </button>
-              );
-            })}
-          </div>
-        );
-      })}
+    <div ref={trackRef} className="csv-seq-window csv-geneious" aria-label={isProtein ? 'Amino acids' : 'Nucleotides'}>
+      {rows.map((row) => (
+        <SequenceLine
+          key={row.start}
+          row={row}
+          sequence={sequence}
+          reverseDna={reverseDna}
+          isProtein={isProtein}
+          letters={false}
+          cursor={cursor}
+          wrapped
+          showSequence
+          showTranslation={showTranslation}
+          showAnnotations={showAnnotations}
+          features={features}
+          highlight=""
+          onCursor={onCursor}
+        />
+      ))}
     </div>
   );
 }
@@ -570,28 +542,38 @@ function SequenceWindow({
 function SequenceLine({
   row,
   sequence,
+  reverseDna,
   isProtein,
   letters,
   cursor,
   wrapped,
+  showSequence,
+  showTranslation,
+  showAnnotations,
   features,
   highlight,
   onCursor,
 }: {
   row: { start: number; end: number };
   sequence: string;
+  reverseDna: string;
   isProtein: boolean;
   letters: boolean;
   cursor: number;
   wrapped: boolean;
+  showSequence: boolean;
+  showTranslation: boolean;
+  showAnnotations: boolean;
   features: MapFeature[];
   highlight: string;
   onCursor: (position: number) => void;
 }) {
   const positions: number[] = [];
   for (let position = row.start; position <= row.end; position += 1) positions.push(position);
-  void features;
-  void highlight;
+  const lanes = showAnnotations ? lanesFor(features, row) : [];
+  const laneCount = lanes.reduce((max, item) => Math.max(max, item.lane + 1), 0);
+  const span = `calc(${positions.length} * var(--gsv-cell))`;
+
   return (
     <div className="gsv-line">
       {wrapped ? <div className="gsv-line-no">{row.start}</div> : null}
@@ -602,24 +584,68 @@ function SequenceLine({
           </span>
         ))}
       </div>
-      <div className="gsv-row" role="list" aria-label={isProtein ? 'Amino acids' : 'Nucleotides'}>
-        {positions.map((position) => {
-          const residue = sequence[position - 1] ?? '';
-          return (
+      {laneCount > 0 ? (
+        <div className="gsv-ann" style={{ height: laneCount * 18, width: span }}>
+          {lanes.map((item) => (
             <button
-              key={position}
+              key={item.feature.id}
               type="button"
-              role="listitem"
-              data-pos={position}
-              className={`gsv-res ${isProtein ? residueClass(residue) : baseClass(residue)}${position === cursor ? ' on' : ''}`}
-              aria-pressed={position === cursor}
-              onClick={() => onCursor(position)}
+              className={`gsv-ann-bar csv-ann-arrow ${highlightClass(item.feature, highlight)}`}
+              style={{
+                background: item.feature.color,
+                color: labelContrast(item.feature.color),
+                left: `calc(${item.start - row.start} * var(--gsv-cell))`,
+                width: `calc(${item.end - item.start + 1} * var(--gsv-cell))`,
+                top: item.lane * 18 + 2,
+              }}
+              title={`${item.feature.name} · ${item.feature.start}–${item.feature.end}`}
+              onClick={() => onCursor(item.feature.start)}
             >
-              {letters && isProtein ? residue : residue}
+              {item.feature.name}
             </button>
-          );
-        })}
-      </div>
+          ))}
+        </div>
+      ) : null}
+      {showSequence ? (
+        <div className="gsv-row" role="list" aria-label={isProtein ? 'Amino acids' : 'Nucleotides'}>
+          {positions.map((position) => {
+            const residue = sequence[position - 1] ?? '';
+            return (
+              <button
+                key={position}
+                type="button"
+                role="listitem"
+                data-pos={position}
+                className={`gsv-res ${isProtein ? residueClass(residue) : baseClass(residue)}${position === cursor ? ' on' : ''}`}
+                aria-pressed={position === cursor}
+                onClick={() => onCursor(position)}
+              >
+                {letters && isProtein ? residue : residue}
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
+      {showTranslation ? (
+        <div className="gsv-row gsv-dna csv-translation" aria-label={isProtein ? 'Reverse translation' : 'Translation'}>
+          {positions.map((position) => {
+            if (isProtein) {
+              const codon = reverseDna.slice((position - 1) * 3, position * 3);
+              return (
+                <span key={position} className={`gsv-res${position === cursor ? ' on' : ''}`}>
+                  {codon}
+                </span>
+              );
+            }
+            const aa = translationAt(sequence, position);
+            return (
+              <span key={position} className={`gsv-res${position === cursor ? ' on' : ''}`}>
+                {aa}
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
     </div>
   );
 }
