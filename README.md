@@ -6,10 +6,9 @@ the process flow diagram is implemented as an actual state machine rather than a
 
 Live GUI (GitHub Pages): https://xgrumpysasquatchx.github.io/construct-workbench-v1/
 
-The two live views follow the conventions of the tools they stand in for: the design pad follows the
-BioGlyph Design Pad ([docs.bioglyph.app](https://docs.bioglyph.app/)) and the construct map follows
-Geneious Prime ([manual.geneious.com](https://manual.geneious.com/en/latest/)). Both are summarised
-below with the specific rules they implement.
+The design pad follows the conventions of the BioGlyph Design Pad
+([docs.bioglyph.app](https://docs.bioglyph.app/)), summarised below with the specific rules it
+implements.
 
 ```bash
 npm install
@@ -35,8 +34,8 @@ npm run lint
   per-row and bulk annotation, and a three-level resolution control with per-row override and a
   hidden-combinatorics dot.
 - **Design pad** (right) — the molecule under design, drawn to BioGlyph's proportions. See below.
-- **Construct map** (right) — circular or linear for one construct, and a stacked linear comparison
-  when several are selected. See below.
+- **Viewer and QC & Registration** (right) — handoff / recipe actions and pass-fail checks for the
+  current build.
 - **Cloning loop** (top) — the process diagram, live: one node is active for the focused chain and
   branches it did not take are dimmed.
 - **QC and registration** — per-chain construct validation and whole-format validation across both
@@ -159,52 +158,6 @@ reference screenshots leave the palette scrolled — so those are composed from 
 the lozenge for the non-antibody blocks, and the Fab lattice with CL crossed onto the heavy chain for
 the xFab.
 
-## Construct map — Geneious Prime conventions
-
-From [manual.geneious.com](https://manual.geneious.com/en/latest/) (Sequences, Annotations):
-
-- **Directional annotations over a ruler.** Features are drawn as arrows in their strand direction
-  with arrow tips, over coordinate ticks at a round interval.
-- **Tracks stacked under the sequence.** Insert annotations sit on the sequence; backbone features
-  form a track below it, named in the gutter the way Geneious names a track.
-- **Circular by default, linear on demand.** A construct with a backbone opens circular and can be
-  shown linearly without being converted, matching "linear view on circular sequences". A construct
-  with no backbone is linear only, and the circular option is disabled rather than lying.
-- **Several sequences are stacked.** Selecting more than one chain switches to a stacked linear
-  comparison — names at the left, one shared coordinate scale, each sequence line ending at its own
-  length. `Expand` opens the same stack full width.
-- **Clicking an annotation selects its region**, and that selection is shared with the other viewers.
-
-### How it is drawn
-
-The manual describes behaviour, not geometry, so the drawing is measured from the published viewer
-screenshots and kept in `src/model/mapview.ts`. Sizes are pixels at 1:1, as in Geneious, where bar
-heights and fonts stay fixed while the sequence scales.
-
-- **Annotation bar.** 15px tall, with a 2px drop shadow (`#B5B5B5` then `#DDDDDD`) and a 1px gap
-  before the next row, so rows repeat every 18px. The directional end is a triangular point half the
-  bar height, which puts both taper edges at 45°; the flat end is barely rounded, at 0.13× the height.
-- **Fill.** A vertical three-stop gradient per feature: the brightest stop is about 1.21× the base
-  value with the saturation pulled down, the base colour lands at 45% depth, and the bottom sits at
-  about 0.78× the value. The 1px outline is a darker shade of the same hue, never grey.
-- **Labels.** Inside the bar when they fit, in black or white by luminance; otherwise moved outside
-  with a leader line, or dropped entirely rather than clipped, which is Geneious's "hide excessive
-  labels". Names longer than the space available are shortened with an ellipsis.
-- **Ruler.** No baseline — grey numbers with thousands separators and a 3px tick below each, at an
-  interval of 1, 2 or 5 times a power of ten, chosen for the width available. `Expand` lengthens the
-  axis rather than magnifying the drawing, so a wide map shows finer coordinates at the same type size.
-- **Zoomed out.** The sequence collapses to a 2.5px grey line the annotations overlay, on a white
-  canvas, with the name gutter in pale lavender and stacked constructs divided by a hairline.
-- **Selection.** Everything outside the selected feature is dimmed to half alpha over white
-  (`c' = 128 + c/2`), the boundaries get grey carets and bold blue coordinates that displace the round
-  ones they would collide with, and a pale blue callout gives the selected length in bp.
-- **Circular.** A 3px black backbone with the 15px annotation band centred on it, arrowheads bending
-  with the curve to converge at the mid-radius, ruler labels outside running tangentially and flipped
-  on the lower half, feature labels outside on leaders, and the construct name and length in the middle.
-- **Colours.** Geneious stores annotation colour per type as a user preference. Where its screenshots
-  show an unambiguous default we use it — CDS yellow, rep_origin azure, misc_feature grey — and
-  elsewhere this app's part taxonomy stands in, so a domain keeps one colour across bench, pad and map.
-
 ## Data model
 
 | ID prefix | Meaning | Where it is minted |
@@ -240,7 +193,7 @@ everything that has been made: each molecule with its format, Fc, targets and th
 is built from, and each registered chain with the construct, insert and backbone behind it, its
 component domains — filled for what the insert carries, outlined for what the backbone supplies — its
 size, and its inventory record. `Show on bench` takes a registration back to the chain it came from,
-which the pad and the map follow.
+which the pad follows.
 
 ## Cloning loop
 
@@ -281,7 +234,7 @@ Failures block registration; warnings are surfaced before the construct is minte
 
 ## Color taxonomy
 
-On the bench and the construct map, color encodes chain lineage rather than part category, so a fixed
+On the bench, color encodes chain lineage rather than part category, so a fixed
 universal light chain stays a stable pink presence while the heavy side varies: VH amber, hinge coral,
 CH1/CH2/CH3 three shades of blue, VL and CL pink-family, promoter teal, terminator gray, linker
 purple, payload rust, tag olive.
@@ -300,12 +253,10 @@ src/model/      types, seeded registry, colors, combinatorics, QC, cloning-loop 
                 inventory.ts (how stock and freezer location are said),
                 sequence.ts (generated per-block sequence, translation, wrapping, FASTA —
                   modelled and checked, not yet surfaced in a panel),
-                dpad.ts (measured pad geometry, domain outlines, target colour slots),
-                geneious.ts (annotation and coordinate model for both map views),
-                mapview.ts (measured map geometry, gradient shading, selection dimming)
+                dpad.ts (measured pad geometry, domain outlines, target colour slots)
 src/state/      reducer, contexts, provider — all session state lives here
 src/components/ work queue, work list (WorkSearch), registry rail, bench rows and slots,
-                design pad, construct map, flow diagram, QC panel, variant gallery,
+                design pad, Viewer, QC panel, variant gallery,
                 registration review, activity log
 scripts/smoke.ts headless walk through the loop, run with `npm run smoke`
 ```

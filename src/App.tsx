@@ -22,7 +22,6 @@ import { KindSwitch } from './components/ProductKind';
 import { ProteinStage } from './components/ProteinStage';
 import { RightColumn } from './components/RightColumn';
 import { antibodyBasis } from './model/outbound';
-import { antibodyMapDocs } from './model/mapview';
 import { antibodyQc } from './model/qc';
 import { cloningPanel, newProteinDraft, proteinById, proteinRegister } from './model/proteins';
 import { completeWork, pauseWork, pickUp, registrationWorkRequest, setWorkStage } from './model/work';
@@ -760,8 +759,6 @@ export default function App() {
       } · ${record.vectorIds.length} construct${record.vectorIds.length === 1 ? '' : 's'}`,
     })),
   ];
-  const mapDocs = antibodyMapDocs(seed, model.buildV);
-  const mapDemo = model.buildV.size === 0;
   const qcReport = antibodyQc(seed, model, expressWith, produced, planReady(state.expression));
   const onRegisterConstructs = () => {
     const inserts = expressionRows.map((row) => row.insert);
@@ -863,7 +860,7 @@ export default function App() {
             <button
               className="btn sm"
               type="button"
-              title="Hide the side panels so the document fills the window. Right panels are Construct Map and QC & Registration."
+              title="Hide the side panels so the document fills the window. Right panels are Viewer and QC & Registration."
               onClick={sides.expandView}
             >
               {sides.layout.leftOpen || sides.layout.rightOpen ? 'Expand View' : 'Restore View'}
@@ -1520,8 +1517,6 @@ export default function App() {
               onOutbound={(outboundSpecs) => setState((current) => ({ ...current, outboundSpecs }))}
             />
           }
-          mapDocs={mapDocs}
-          mapDemo={mapDemo}
           report={qcReport}
           showRegister={grain === 'con' && expressWith > 0 && produced > 0}
           registered={expressionRegistered}

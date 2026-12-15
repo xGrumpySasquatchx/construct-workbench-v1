@@ -17,7 +17,6 @@ import {
 import { downloadPdf, textPdf } from '../model/pdf';
 import { proteinBasis, type OutboundSpec } from '../model/outbound';
 import { cloningPanel, PROTEIN_SCHEMES, chosenTranslation, proteinRoleLabel } from '../model/proteins';
-import { proteinMapDocs } from '../model/mapview';
 import { proteinQc } from '../model/qc';
 import { proteinRecipeLines } from '../model/recipe';
 import type {
@@ -124,8 +123,6 @@ export function ProteinStage({
         : 'Register the current proteins with this expression system and codon method.';
   const lines = expressionLines(expression, registrations);
   const schemeNote = PROTEIN_SCHEMES.find((item) => item.id === scheme)?.note ?? '';
-  const mapDocs = proteinMapDocs(drafts, activeId);
-  const mapDemo = mapDocs.length === 1 && mapDocs[0]?.id === 'DEMO-PROT';
   const qcReport = proteinQc(drafts, { ready, registered, schemeNote });
   const onPublish = () => {
     const schemeNoteText = PROTEIN_SCHEMES.find((item) => item.id === scheme)?.note ?? '';
@@ -177,8 +174,6 @@ export function ProteinStage({
           onPublish={onPublish}
         />
       }
-      mapDocs={mapDocs}
-      mapDemo={mapDemo}
       report={qcReport}
       showRegister={step === 'con' && panel.members.length > 0}
       registered={registered}

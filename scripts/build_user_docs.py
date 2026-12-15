@@ -260,7 +260,7 @@ ANTIBODY: list[tuple[str, str]] = [
     ("h1", "The screen"),
     (
         "p",
-        "Open Construct Workbench and press Antibody. The window has three columns. The left column is the list you are working from. The center is the step you selected. The right column stacks Viewer, Construct Map, and QC & Registration. Process Matrix & Time Estimator sits along the bottom in both Antibody and Protein.",
+        "Open Construct Workbench and press Antibody. The window has three columns. The left column is the list you are working from. The center is the step you selected. The right column stacks Viewer and QC & Registration. Process Matrix & Time Estimator sits along the bottom in both Antibody and Protein.",
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
@@ -374,7 +374,7 @@ ANTIBODY: list[tuple[str, str]] = [
         "The inserts at the bottom are the chains included on the construct step. If that list is empty, include a chain on Level 1. Its inserts are what this codon table recodes. Vector elements stay on the construct. The host sets the promoter, the translation start, the termination, the secretion signal, and the selection around the recoded insert.",
     ),
     ("h1", "The Viewer"),
-    ("p", "The Viewer stays on the right through the antibody steps, above Construct Map. Its tabs are Info, Backbone, Text, and Saved."),
+    ("p", "The Viewer stays on the right through the antibody steps, above QC & Registration. Its tabs are Info, Backbone, Text, and Saved."),
     (
         "li",
         "Send to a CRO sits at the bottom of the Viewer. Choose Twist, GenScript, Azenta/GENEWIZ, Thermo GeneArt, Sino Biological, ACROBiosystems, evitria, Biointron, WuXi Biologics PS, Abzena, Curia, Lonza, Samsung Biologics, AGC, or Fujifilm Diosynth. The outbound specification keeps your internal construct id and their order id, the chain sequences and roles, the format, the vector, the host and scale, the purification route, and where to ship it. Each requested analytic has an acceptance criterion. Expression and purification write the parsed CoA result back onto that analytic.",
@@ -407,26 +407,20 @@ ANTIBODY: list[tuple[str, str]] = [
         "p",
         "The button reads Copied for a moment. Point the job at your Geneious Prime library to run the builds. The copied text is the assembly spec. The Geneious sequence viewer itself runs inside Geneious Prime.",
     ),
-    ("h1", "Construct Map"),
-    (
-        "p",
-        "Construct Map sits under the Viewer. Each construct opens in Sequence or Map. Sequence is a Geneious Prime–style view: colored bases, a ruler, directed annotation arrows on Insert and Backbone tracks, and an Annotations and Tracks panel that turns tracks and types on or off. Map draws a Geneious-style circular or linear schematic. When nothing is selected yet, seeded demo constructs keep the panel filled. Circular is available when a backbone is present; otherwise the map stays linear.",
-    ),
-    ("li", "Pop out opens Construct Map in its own window. Drag the shared edges with Viewer and QC to give the map more or less room."),
     ("h1", "QC & Registration"),
     (
         "p",
-        "QC & Registration sits under Construct Map on the right. It lists pass, fail, warn, and info checks for the current build, using seeded demo checks until constructs are on the bench. Register constructs is also available here, matching the Viewer.",
+        "QC & Registration sits under the Viewer on the right. It lists pass, fail, warn, and info checks for the current build, using seeded demo checks until constructs are on the bench. Register constructs is also available here, matching the Viewer.",
     ),
     ("li", "Copy QC report puts the check list on the clipboard."),
-    ("li", "Pop out and edge drag-resize work the same way as on Construct Map."),
+    ("li", "Pop out and edge drag-resize work the same way as on the Viewer."),
     ("h1", "A short path"),
     ("li", "Press Antibody."),
     ("li", "Open a registered panel, or press New and design the molecule."),
     ("li", "On Chain, check the nucleotide string for each region."),
     ("li", "On Construct, choose how many constructs to express with, then register them from the Viewer or QC & Registration."),
     ("li", "On Expression, set the class, the host, Transient and/or Stable, and the codon method."),
-    ("li", "Use Construct Map Sequence to inspect annotations and tracks, and the Viewer to publish the recipe or copy the GaaL job."),
+    ("li", "Use the Viewer to publish the recipe or copy the GaaL job."),
 ]
 
 PROTEIN: list[tuple[str, str]] = [
@@ -434,7 +428,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("sub", "Construct Workbench, version 1  ·  9 December 2026"),
     (
         "p",
-        "Use Protein when the molecule is a receptor, a scaffold, or an antigen, rather than an antibody panel. You bring in a sequence, inspect it, place it on a cloning panel, choose the construct scheme, and set the expression strategy. Viewer, Construct Map, and QC & Registration sit on the right; the Viewer publishes a recipe and keeps Send to a CRO.",
+        "Use Protein when the molecule is a receptor, a scaffold, or an antigen, rather than an antibody panel. You bring in a sequence, inspect it, place it on a cloning panel, choose the construct scheme, and set the expression strategy. Viewer and QC & Registration sit on the right; the Viewer publishes a recipe and keeps Send to a CRO.",
     ),
     (
         "p",
@@ -443,7 +437,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("h1", "The screen"),
     (
         "p",
-        "Open Construct Workbench and press Protein. The window has three columns. The left column is the protein list or the cloning panel, depending on the tab. The center is the step you selected. The right column stacks Viewer, Construct Map, and QC & Registration. Process Matrix & Time Estimator sits along the bottom, the same dock Antibody uses.",
+        "Open Construct Workbench and press Protein. The window has three columns. The left column is the protein list or the cloning panel, depending on the tab. The center is the step you selected. The right column stacks Viewer and QC & Registration. Process Matrix & Time Estimator sits along the bottom, the same dock Antibody uses.",
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
@@ -565,7 +559,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("h1", "The Viewer"),
     (
         "p",
-        "The Viewer is on the right on all three protein tabs, above Construct Map. Its tabs are Info and Text. Send to a CRO at the bottom uses the same vendor list and outbound specification as the antibody Viewer, including the acceptance criterion and the CoA result on each analytic.",
+        "The Viewer is on the right on all three protein tabs, above QC & Registration. Its tabs are Info and Text. Send to a CRO at the bottom uses the same vendor list and outbound specification as the antibody Viewer, including the acceptance criterion and the CoA result on each analytic.",
     ),
     ("h2", "Info"),
     ("p", "Info summarizes the cloning panel: how many proteins, the ratio, the scheme, and each protein’s id, role, and parts. It also states that no destination backbone is registered, and it lists the expression lines you have set, including any EXP registration."),
@@ -586,16 +580,10 @@ PROTEIN: list[tuple[str, str]] = [
         "p",
         "Each insert’s part is the reverse-translated DNA for the translation you checked. The domain is the cloning role. Visible annotation names are included. Hidden annotations are left out. Backbone, enzyme, overhangs, and selection stay empty until a destination plasmid is registered. Point the job at your Geneious Prime library to run the builds.",
     ),
-    ("h1", "Construct Map"),
-    (
-        "p",
-        "Construct Map sits under the Viewer. Sequence is a Geneious-style amino-acid view with annotation tracks and an Annotations and Tracks panel. Map draws a linear schematic for each protein on the cloning panel, or for the open draft. When nothing is open yet, it shows a seeded demo receptor.",
-    ),
-    ("li", "Pop out and edge drag-resize match the antibody right panels."),
     ("h1", "QC & Registration"),
     (
         "p",
-        "QC & Registration lists checks for the cloning panel and expression plan. Seeded demo checks appear until a protein is on the panel. Register constructs is also available here, matching the Viewer.",
+        "QC & Registration sits under the Viewer on the right. It lists checks for the cloning panel and expression plan. Seeded demo checks appear until a protein is on the panel. Register constructs is also available here, matching the Viewer.",
     ),
     ("li", "Copy QC report puts the check list on the clipboard."),
     ("h1", "A short path"),
@@ -604,7 +592,7 @@ PROTEIN: list[tuple[str, str]] = [
     ("li", "Read the sequence. Check the preferred translation. Set the cloning role and the parts, then add it to the cloning panel."),
     ("li", "On Construct, choose one co-transfection or one plasmid per protein, then register the constructs from the Viewer or QC & Registration."),
     ("li", "On Expression, set the class, the host, Transient and/or Stable, and the codon method."),
-    ("li", "Use Construct Map Sequence to inspect annotations, and the Viewer to publish the recipe or copy the GaaL job."),
+    ("li", "Use the Viewer to publish the recipe or copy the GaaL job."),
 ]
 
 
