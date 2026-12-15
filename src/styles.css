@@ -376,7 +376,7 @@ button.gsv-res{cursor:pointer}
 /* Right column is narrow; keep sequence full-width and put tracks under it (Geneious side panel becomes a docked strip). */
 .csv-stage{flex-direction:column; min-width:0; max-width:100%}
 .csv-stage .gsv-main,.csv-stage .gsv-track{min-width:0; max-width:100%}
-/* Keep General / Tracks under the sequence in the narrow right column so the black track stays wide. */
+/* Keep General / Tracks under the sequence in the narrow right column so the sequence track stays wide. */
 .csv-stage .gsv-types{flex:none; width:100%; max-height:220px}
 .side-dock.is-expanded .csv-stage .gsv-types{max-height:280px}
 @media (min-width:1100px){
@@ -395,25 +395,32 @@ button.gsv-res{cursor:pointer}
 .csv-overview .cmap-svg{margin-top:4px; max-width:100%; height:auto}
 .csv .gsv-inspect{overflow-wrap:anywhere}
 .csv-seq-window{font-family:"IBM Plex Mono",monospace; font-size:11px; line-height:1.45;
-  border:1px solid #0a0a0a; border-radius:4px; background:#0b0d10; color:#E6EDF1; padding:8px; max-height:min(48vh,420px); overflow:auto}
+  border:1px solid var(--rule); border-radius:4px; background:#fff; color:var(--ink); padding:8px; max-height:min(48vh,420px); overflow:auto}
 .csv-seq-window mark{background:var(--grain-bg); color:var(--grain); border-radius:2px; padding:0}
-.csv-geneious.gsv-track,.csv-geneious.csv-seq-window{background:#0b0d10; border-color:#1a1f26; color:#E6EDF1;
+/* Geneious Prime sequence canvas is light — white/near-white with colored bases. */
+.csv-geneious.gsv-track,.csv-geneious.csv-seq-window{background:#fff; border-color:var(--rule); color:var(--ink);
   max-height:min(42vh,420px); overflow:auto}
 .side-dock.is-expanded .csv-geneious.gsv-track,.side-dock.is-expanded .csv-geneious.csv-seq-window{
   max-height:min(52vh,560px)}
-.csv-geneious .gsv-line-no,.csv-geneious .gsv-ruler .gsv-res{color:#8B96A3}
-.csv-geneious .gsv-res.on{outline-color:#7EB6FF; background:rgba(126,182,255,.18)}
-.csv-geneious .csv-a{color:#f07178}
-.csv-geneious .csv-c{color:#82aaff}
-.csv-geneious .csv-g{color:#ffcb6b}
-.csv-geneious .csv-t,.csv-geneious .csv-u{color:#c3e88d}
-.csv-geneious .csv-other{color:#A6B4BF}
-.csv-geneious .gsv-hydro{color:#ffcb6b}
-.csv-geneious .gsv-polar{color:#c3e88d}
-.csv-geneious .gsv-neg{color:#f07178}
-.csv-geneious .gsv-pos{color:#82aaff}
-.csv-geneious .csv-translation .gsv-res{color:#c792ea; font-size:10px}
-.csv-geneious .gsv-ann-bar{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.csv-geneious .gsv-line-no,.csv-geneious .gsv-ruler .gsv-res{color:var(--ink-3)}
+.csv-geneious .gsv-res.on{outline-color:var(--grain); background:var(--grain-bg)}
+.csv-geneious .csv-a{color:#d4534a}
+.csv-geneious .csv-c{color:#4a78d4}
+.csv-geneious .csv-g{color:#c4a35a}
+.csv-geneious .csv-t,.csv-geneious .csv-u{color:#3d9a6a}
+.csv-geneious .csv-other{color:var(--ink-2)}
+.csv-geneious .gsv-hydro{color:#c4a35a}
+.csv-geneious .gsv-polar{color:#3d9a6a}
+.csv-geneious .gsv-neg{color:#d4534a}
+.csv-geneious .gsv-pos{color:#4a78d4}
+.csv-geneious .csv-translation .gsv-res{color:#6b4ea3; font-size:10px}
+.csv-geneious .gsv-ann-bar{box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+:root:not([data-theme="light"]) .csv-geneious.gsv-track,:root[data-theme="dark"] .csv-geneious.gsv-track,
+:root:not([data-theme="light"]) .csv-geneious.csv-seq-window,:root[data-theme="dark"] .csv-geneious.csv-seq-window{
+  background:#fff; border-color:var(--rule); color:#141414}
+:root:not([data-theme="light"]) .csv-geneious .gsv-line-no,:root[data-theme="dark"] .csv-geneious .gsv-line-no,
+:root:not([data-theme="light"]) .csv-geneious .gsv-ruler .gsv-res,:root[data-theme="dark"] .csv-geneious .gsv-ruler .gsv-res{
+  color:#8C8C8C}
 .basket-stack > .side-dock{min-height:100px}
 .basket-stack:has(> .side-dock.is-expanded) > .side-dock.is-expanded{min-height:min(48vh,560px)}
 .cmap-svg{width:100%; height:auto; display:block; background:#fff; border-radius:6px; border:1px solid var(--rule-2)}

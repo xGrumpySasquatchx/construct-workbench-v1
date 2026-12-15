@@ -100,7 +100,7 @@ function translationAt(dna: string, position: number): string {
   return translateDna(codon);
 }
 
-/** Geneious Prime–style sequence view: black track, annotations + residues together, Translation. */
+/** Geneious Prime–style sequence view: light track, annotations + residues together, Translation. */
 export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
   const sequence = useMemo(() => mapDocSequence(doc), [doc]);
   const isProtein = doc.alphabet === 'protein';
@@ -343,7 +343,7 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
             aria-label="Highlight annotations"
             onChange={(event) => setHighlight(event.target.value)}
           />
-          <p className="sm">Annotations draw on the same black sequence track as the residues, like Geneious.</p>
+          <p className="sm">Annotations draw on the same light sequence track as the residues, like Geneious.</p>
           {tracksPresent.length ? (
             <ul className="gsv-type-list" aria-label="Tracks">
               {tracksPresent.map((track) => (

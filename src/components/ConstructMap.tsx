@@ -367,8 +367,8 @@ export function ConstructMapPanel({
     >
       <p className="sm cmap-lead">
         {demo
-          ? 'Seeded demo constructs until a selection is on the bench. Sequence defaults to a Geneious-style black track with annotations, residues, and Translation together.'
-          : 'Sequence matches Geneious: annotations and residues on one black track, with Translation. Map keeps Circular / Linear overviews.'}
+          ? 'Seeded demo constructs until a selection is on the bench. Sequence defaults to a Geneious-style light track with annotations, residues, and Translation together.'
+          : 'Sequence matches Geneious: annotations and residues on one light track, with Translation. Map keeps Circular / Linear overviews.'}
       </p>
       {list.length > 1 ? (
         <div className="cmap-modes" role="tablist" aria-label="Construct documents">
