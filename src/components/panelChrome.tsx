@@ -5,11 +5,12 @@ import {
   useEffect,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 
-export type PanelSize = 'folded' | 'normal' | 'expanded';
+export type PanelSize = 'folded' | 'normal';
 
 type SizeSetter = (size: PanelSize | ((current: PanelSize) => PanelSize)) => void;
 
@@ -20,98 +21,156 @@ type GroupMember = {
 
 type SideDockGroupApi = {
   register: (id: string, member: GroupMember) => () => void;
-  expand: (id: string) => void;
-  contract: (id: string) => void;
+  flexFor: (id: string) => number;
+  startEdgeResize: (id: string, edge: 'top' | 'bottom', event: ReactPointerEvent<HTMLButtonElement>) => void;
+  resetFlex: (id?: string) => void;
 };
 
 const SideDockGroupContext = createContext<SideDockGroupApi | null>(null);
 
-/** Coordinates Expand so one right panel fills the column (siblings fold), matching Process Matrix. */
+const FLEX_KEY = 'construct-workbench-v1-side-dock-flex';
+const DEFAULT_FLEX = 1;
+const MIN_FLEX = 0.28;
+
+function loadFlexMap(): Record<string, number> {
+  try {
+    const raw = localStorage.getItem(FLEX_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const next: Record<string, number> = {};
+    for (const [id, value] of Object.entries(parsed)) {
+      const n = Number(value);
+      if (Number.isFinite(n) && n >= MIN_FLEX) next[id] = n;
+    }
+    return next;
+  } catch {
+    return {};
+  }
+}
+
+function openSibling(
+  el: HTMLElement,
+  direction: 'previousElementSibling' | 'nextElementSibling',
+): HTMLElement | null {
+  let node: Element | null = el[direction];
+  while (node) {
+    if (
+      node instanceof HTMLElement &&
+      node.classList.contains('side-dock') &&
+      !node.classList.contains('is-collapsed') &&
+      !node.classList.contains('is-away')
+    ) {
+      return node;
+    }
+    node = node[direction];
+  }
+  return null;
+}
+
+/** Shares flex weights across right-stack panels and owns edge drag-resize. */
 export function SideDockGroup({ children }: { children: ReactNode }) {
   const membersRef = useRef(new Map<string, GroupMember>());
-  const autoFoldedRef = useRef(new Set<string>());
-  const expandedIdRef = useRef<string | null>(null);
+  const [flexMap, setFlexMap] = useState<Record<string, number>>(loadFlexMap);
 
-  const foldSiblings = useCallback((id: string) => {
-    // Keep previously auto-folded siblings across Expand takeover so Contract
-    // can restore every panel that Expand folded (not only the last owner).
-    const next = new Set<string>();
-    for (const [otherId, other] of membersRef.current) {
-      if (otherId === id) continue;
-      if (other.size !== 'folded' || autoFoldedRef.current.has(otherId)) {
-        next.add(otherId);
-        if (other.size !== 'folded') {
-          membersRef.current.set(otherId, { ...other, size: 'folded' });
-          other.setSize('folded');
-        }
-      }
+  useEffect(() => {
+    try {
+      localStorage.setItem(FLEX_KEY, JSON.stringify(flexMap));
+    } catch {
+      /* private mode or quota */
     }
-    autoFoldedRef.current = next;
-  }, []);
+  }, [flexMap]);
 
   const register = useCallback((id: string, member: GroupMember) => {
     membersRef.current.set(id, member);
-
-    // Persist can restore more than one panel as expanded; keep a single owner.
-    if (member.size === 'expanded') {
-      if (expandedIdRef.current && expandedIdRef.current !== id) {
-        member.setSize('normal');
-      } else if (expandedIdRef.current !== id) {
-        expandedIdRef.current = id;
-        foldSiblings(id);
-      }
-    }
-
     return () => {
-      // Keep autoFoldedRef / expandedId across size-driven re-registration so Contract
-      // can restore siblings. Stale ids no-op when members are missing.
       membersRef.current.delete(id);
     };
-  }, [foldSiblings]);
-
-  const expand = useCallback((id: string) => {
-    const member = membersRef.current.get(id);
-    if (!member) return;
-    if (member.size === 'expanded') return;
-
-    // Match Process Matrix: folded → normal when nothing else is expanded.
-    // If another panel already owns the column, one Expand takes over.
-    if (member.size === 'folded' && !expandedIdRef.current) {
-      membersRef.current.set(id, { ...member, size: 'normal' });
-      member.setSize('normal');
-      return;
-    }
-
-    foldSiblings(id);
-    expandedIdRef.current = id;
-    membersRef.current.set(id, { ...member, size: 'expanded' });
-    member.setSize('expanded');
-  }, [foldSiblings]);
-
-  const contract = useCallback((id: string) => {
-    const member = membersRef.current.get(id);
-    if (!member) return;
-    if (member.size === 'expanded') {
-      membersRef.current.set(id, { ...member, size: 'normal' });
-      member.setSize('normal');
-      for (const otherId of autoFoldedRef.current) {
-        const other = membersRef.current.get(otherId);
-        if (!other) continue;
-        membersRef.current.set(otherId, { ...other, size: 'normal' });
-        other.setSize('normal');
-      }
-      autoFoldedRef.current.clear();
-      expandedIdRef.current = null;
-      return;
-    }
-    if (member.size === 'normal') {
-      membersRef.current.set(id, { ...member, size: 'folded' });
-      member.setSize('folded');
-    }
   }, []);
 
+  const flexFor = useCallback(
+    (id: string) => {
+      const value = flexMap[id];
+      return Number.isFinite(value) && (value as number) >= MIN_FLEX ? (value as number) : DEFAULT_FLEX;
+    },
+    [flexMap],
+  );
+
+  const resetFlex = useCallback((id?: string) => {
+    setFlexMap((prev) => {
+      if (!id) return {};
+      if (!(id in prev)) return prev;
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  }, []);
+
+  const startEdgeResize = useCallback(
+    (_id: string, edge: 'top' | 'bottom', event: ReactPointerEvent<HTMLButtonElement>) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      const panel = event.currentTarget.closest('.side-dock');
+      if (!(panel instanceof HTMLElement)) return;
+
+      const neighbor =
+        edge === 'bottom'
+          ? openSibling(panel, 'nextElementSibling')
+          : openSibling(panel, 'previousElementSibling');
+      if (!neighbor) return;
+
+      const neighborId = neighbor.getAttribute('data-side-dock');
+      if (!neighborId) return;
+
+      const upper = edge === 'bottom' ? panel : neighbor;
+      const lower = edge === 'bottom' ? neighbor : panel;
+      const upperId = upper.getAttribute('data-side-dock');
+      const lowerId = lower.getAttribute('data-side-dock');
+      if (!upperId || !lowerId) return;
+
+      const startY = event.clientY;
+      const startUpper = flexFor(upperId);
+      const startLower = flexFor(lowerId);
+      const pair = startUpper + startLower;
+      const upperH = upper.getBoundingClientRect().height;
+      const lowerH = lower.getBoundingClientRect().height;
+      const pairPx = Math.max(1, upperH + lowerH);
+      const minPx = 72;
+
+      const prevCursor = document.body.style.cursor;
+      const prevSelect = document.body.style.userSelect;
+      document.body.style.cursor = 'row-resize';
+      document.body.style.userSelect = 'none';
+
+      const move = (ev: PointerEvent) => {
+        const dy = ev.clientY - startY;
+        const nextUpperPx = Math.min(pairPx - minPx, Math.max(minPx, upperH + dy));
+        const nextLowerPx = pairPx - nextUpperPx;
+        const nextUpper = Math.max(MIN_FLEX, (nextUpperPx / pairPx) * pair);
+        const nextLower = Math.max(MIN_FLEX, (nextLowerPx / pairPx) * pair);
+        const scale = pair / (nextUpper + nextLower);
+        setFlexMap((prev) => ({
+          ...prev,
+          [upperId]: nextUpper * scale,
+          [lowerId]: nextLower * scale,
+        }));
+      };
+
+      const up = () => {
+        document.body.style.cursor = prevCursor;
+        document.body.style.userSelect = prevSelect;
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+      };
+
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    },
+    [flexFor],
+  );
+
   return (
-    <SideDockGroupContext.Provider value={{ register, expand, contract }}>
+    <SideDockGroupContext.Provider value={{ register, flexFor, startEdgeResize, resetFlex }}>
       <div className="side-dock-group">{children}</div>
     </SideDockGroupContext.Provider>
   );
@@ -165,7 +224,8 @@ function copyDocumentStyles(source: Document, target: Document) {
 function loadSize(key: string, fallback: PanelSize = 'normal'): PanelSize {
   try {
     const raw = localStorage.getItem(key);
-    if (raw === 'folded' || raw === 'normal' || raw === 'expanded') return raw;
+    if (raw === 'folded') return 'folded';
+    if (raw === 'normal' || raw === 'expanded') return 'normal';
   } catch {
     /* private mode */
   }
@@ -187,7 +247,7 @@ export function useDockablePanel(opts: {
   const popWindowRef = useRef<Window | null>(null);
 
   const open = size !== 'folded';
-  const expanded = size === 'expanded';
+  const flex = group && open && !popped ? group.flexFor(opts.id) : DEFAULT_FLEX;
 
   useEffect(() => {
     try {
@@ -222,22 +282,6 @@ export function useDockablePanel(opts: {
     }, 400);
     return () => window.clearInterval(id);
   }, [popped]);
-
-  const expand = useCallback(() => {
-    if (group) {
-      group.expand(opts.id);
-      return;
-    }
-    setSize((current) => (current === 'folded' ? 'normal' : 'expanded'));
-  }, [group, opts.id]);
-
-  const contract = useCallback(() => {
-    if (group) {
-      group.contract(opts.id);
-      return;
-    }
-    setSize((current) => (current === 'expanded' ? 'normal' : 'folded'));
-  }, [group, opts.id]);
 
   const dockBack = useCallback(() => {
     const win = popWindowRef.current;
@@ -290,15 +334,15 @@ export function useDockablePanel(opts: {
     id: opts.id,
     size,
     open,
-    expanded,
+    flex,
     popped,
     popMount,
-    expand,
-    contract,
     popOut,
     dockBack,
     focusPop: () => popWindowRef.current?.focus(),
     setSize,
+    startEdgeResize: group?.startEdgeResize,
+    resetFlex: group?.resetFlex,
   };
 }
 
@@ -317,19 +361,41 @@ export function DockableShell({
   meta?: ReactNode;
   className?: string;
 }) {
-  const { open, expanded, popped, popMount, expand, contract, popOut, dockBack, focusPop, setSize } = chrome;
+  const { open, flex, popped, popMount, popOut, dockBack, focusPop, setSize, startEdgeResize, resetFlex } =
+    chrome;
 
   const panel = (
     <aside
-      className={`panel basket side-dock${open || popped ? '' : ' is-collapsed'}${expanded && !popped ? ' is-expanded' : ''}${popped ? ' is-popped' : ''} ${className}`.trim()}
+      className={`panel basket side-dock${open || popped ? '' : ' is-collapsed'}${popped ? ' is-popped' : ''} ${className}`.trim()}
       aria-label={ariaLabel ?? title}
       aria-expanded={open || popped}
       data-side-dock={chrome.id}
+      style={!popped && open ? { flexGrow: flex, flexShrink: 1, flexBasis: 0 } : undefined}
     >
+      {open && !popped && startEdgeResize ? (
+        <>
+          <button
+            type="button"
+            className="side-dock-edge side-dock-edge-top"
+            aria-label={`Resize ${title} from the top edge`}
+            title="Drag to resize. Double-click to reset."
+            onPointerDown={(event) => startEdgeResize(chrome.id, 'top', event)}
+            onDoubleClick={() => resetFlex?.()}
+          />
+          <button
+            type="button"
+            className="side-dock-edge side-dock-edge-bottom"
+            aria-label={`Resize ${title} from the bottom edge`}
+            title="Drag to resize. Double-click to reset."
+            onPointerDown={(event) => startEdgeResize(chrome.id, 'bottom', event)}
+            onDoubleClick={() => resetFlex?.()}
+          />
+        </>
+      ) : null}
       <div
         className="panel-h"
         onClick={!open && !popped ? () => setSize('normal') : undefined}
-        title={!open && !popped ? `Expand ${title}` : undefined}
+        title={!open && !popped ? `Open ${title}` : undefined}
       >
         <h2>{title}</h2>
         <div className="panel-h-act">
@@ -339,41 +405,9 @@ export function DockableShell({
               Pop in
             </button>
           ) : (
-            <>
-              <button className="btn sm" type="button" onClick={popOut} title={`Open ${title} in its own window`}>
-                Pop out
-              </button>
-              <button
-                className="btn sm"
-                type="button"
-                disabled={expanded}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  expand();
-                }}
-                title={
-                  chrome.size === 'folded'
-                    ? `Expand ${title} to its normal size`
-                    : `Expand ${title} to use most of the right column`
-                }
-              >
-                Expand
-              </button>
-              <button
-                className="btn sm"
-                type="button"
-                disabled={chrome.size === 'folded'}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  contract();
-                }}
-                title={
-                  expanded ? `Contract ${title} to its normal size` : `Contract ${title} to the header`
-                }
-              >
-                Contract
-              </button>
-            </>
+            <button className="btn sm" type="button" onClick={popOut} title={`Open ${title} in its own window`}>
+              Pop out
+            </button>
           )}
         </div>
       </div>
