@@ -169,7 +169,7 @@ export function ExpressionRail({
                     );
                   })
                 ) : (
-                  <div className="src-empty">Register constructs from the Viewer to pick them up here.</div>
+                  <div className="src-empty">Register constructs from QC & Registration to pick them up here.</div>
                 )}
               </div>
             </>

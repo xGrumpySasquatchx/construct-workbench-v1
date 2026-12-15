@@ -1,7 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { ExpressionBench, ExpressionRail } from './ExpressionBench';
 import { ProteinBench } from './ProteinBench';
-import { ProteinConstruct, ProteinHandoff } from './ProteinDownstream';
+import { ProteinConstruct } from './ProteinDownstream';
+import { RightColumn } from './RightColumn';
+import { VendorHandoff } from './VendorHandoff';
 import {
   CODON_METHODS,
   TARGET_CLASSES,
@@ -16,6 +18,8 @@ import {
 import { downloadPdf, textPdf } from '../model/pdf';
 import { proteinBasis, type OutboundSpec } from '../model/outbound';
 import { cloningPanel, PROTEIN_SCHEMES, chosenTranslation, proteinRoleLabel } from '../model/proteins';
+import { proteinMapDocs } from '../model/mapview';
+import { proteinQc } from '../model/qc';
 import { proteinRecipeLines } from '../model/recipe';
 import type {
   ExpressionPlan,
@@ -111,7 +115,6 @@ export function ProteinStage({
   const ids = panel.members.map((draft) => draft.id).sort();
   const registered = planFullyRegistered(registrations, expression, ids);
   const ready = planReady(expression);
-  const canRegister = ready && ids.length > 0 && !registered;
   const registerTitle = !ready
     ? 'Choose a target class, an expression system, a codon table, a codon strategy, and transient or stable.'
     : ids.length === 0
@@ -120,53 +123,70 @@ export function ProteinStage({
         ? 'These proteins are already registered with this expression choice.'
         : 'Register the current proteins with this expression system and codon method.';
   const lines = expressionLines(expression, registrations);
-  const handoff = (
-    <ProteinHandoff
-      drafts={drafts}
-      scheme={scheme}
-      expressionLines={lines}
-      canRegister={canRegister}
+  const schemeNote = PROTEIN_SCHEMES.find((item) => item.id === scheme)?.note ?? '';
+  const mapDocs = proteinMapDocs(drafts, activeId);
+  const mapDemo = mapDocs.length === 1 && mapDocs[0]?.id === 'DEMO-PROT';
+  const qcReport = proteinQc(drafts, { ready, registered, schemeNote });
+  const right = (
+    <RightColumn
+      mapDocs={mapDocs}
+      mapDemo={mapDemo}
+      report={qcReport}
+      showRegister={step === 'con' && panel.members.length > 0}
       registered={registered}
       registerTitle={registerTitle}
-      showRegister={step === 'con' && panel.members.length > 0}
-      outboundSpecs={outboundSpecs}
-      outboundBasis={proteinBasis({
-        drafts,
-        hostName: expression.host ? hostById(expression.host).name : '',
-        hostScale: expression.host ? hostById(expression.host).scale : '',
-      })}
-      onOutbound={onOutbound}
       onRegister={onRegister}
-      onPublish={() => {
-        const schemeNote = PROTEIN_SCHEMES.find((item) => item.id === scheme)?.note ?? '';
-        const bytes = textPdf(
-          proteinRecipeLines({
-            generatedOn: new Date().toISOString().slice(0, 10),
-            schemeNote,
-            ratio: panel.ratio,
-            members: panel.members.map((draft) => {
-              const chosen = draft.sequence
-                ? chosenTranslation(draft.id, draft.sequence.sequence, draft.translationId)
-                : null;
-              return {
-                id: draft.id,
-                name: draft.name,
-                accession: draft.sequence?.accession ?? '',
-                role: proteinRoleLabel(draft.role),
-                parts: draft.parts,
-                translation: chosen
-                  ? `${chosen.category.name}${chosen.registration ? ` string ${chosen.registration.n}` : ''}`
-                  : '',
-              };
-            }),
-            expressionLines: lines,
-          }),
-        );
-        const fileId = panel.members.length === 1 ? panel.members[0].id : 'panel';
-        downloadPdf(`protein-recipe-${fileId}.pdf`, bytes);
-      }}
-      expanded={expandedRight}
-      onFold={onFoldRight}
+      qcExtras={
+        <>
+          <div className="row">
+            <button
+              className="btn"
+              type="button"
+              onClick={() => {
+                const schemeNoteText = PROTEIN_SCHEMES.find((item) => item.id === scheme)?.note ?? '';
+                const bytes = textPdf(
+                  proteinRecipeLines({
+                    generatedOn: new Date().toISOString().slice(0, 10),
+                    schemeNote: schemeNoteText,
+                    ratio: panel.ratio,
+                    members: panel.members.map((draft) => {
+                      const chosen = draft.sequence
+                        ? chosenTranslation(draft.id, draft.sequence.sequence, draft.translationId)
+                        : null;
+                      return {
+                        id: draft.id,
+                        name: draft.name,
+                        accession: draft.sequence?.accession ?? '',
+                        role: proteinRoleLabel(draft.role),
+                        parts: draft.parts,
+                        translation: chosen
+                          ? `${chosen.category.name}${chosen.registration ? ` string ${chosen.registration.n}` : ''}`
+                          : '',
+                      };
+                    }),
+                    expressionLines: lines,
+                  }),
+                );
+                const fileId = panel.members.length === 1 ? panel.members[0].id : 'panel';
+                downloadPdf(`protein-recipe-${fileId}.pdf`, bytes);
+              }}
+            >
+              Publish protein Report
+            </button>
+          </div>
+          <VendorHandoff
+            specs={outboundSpecs}
+            basis={proteinBasis({
+              drafts,
+              hostName: expression.host ? hostById(expression.host).name : '',
+              hostScale: expression.host ? hostById(expression.host).scale : '',
+            })}
+            onChange={onOutbound}
+          />
+        </>
+      }
+      columnOpen={expandedRight}
+      onFoldColumn={onFoldRight}
       fold={foldRight}
       grip={gripRight}
     />
@@ -187,7 +207,7 @@ export function ProteinStage({
         onScheme={onScheme}
         screens={screens}
         onScreens={onScreens}
-        handoff={handoff}
+        handoff={right}
       />
     );
   }
@@ -255,7 +275,7 @@ export function ProteinStage({
             onCodon={(codon) => onExpression({ ...expression, codon })}
             onModes={(modes) => onExpression({ ...expression, modes })}
           />
-          {handoff}
+          {right}
         </div>
       </>
     );
@@ -274,7 +294,7 @@ export function ProteinStage({
       onOpen={onOpen}
       onDelete={onDelete}
       onChange={onChange}
-      viewer={handoff}
+      viewer={right}
     />
   );
 }
