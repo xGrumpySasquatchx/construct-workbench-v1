@@ -1,14 +1,106 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
 
 export type PanelSize = 'folded' | 'normal' | 'expanded';
+
+type SizeSetter = (size: PanelSize | ((current: PanelSize) => PanelSize)) => void;
+
+type GroupMember = {
+  size: PanelSize;
+  setSize: SizeSetter;
+};
+
+type SideDockGroupApi = {
+  register: (id: string, member: GroupMember) => () => void;
+  expand: (id: string) => void;
+  contract: (id: string) => void;
+};
+
+const SideDockGroupContext = createContext<SideDockGroupApi | null>(null);
+
+/** Coordinates Expand so one right panel fills the column (siblings fold), matching Process Matrix. */
+export function SideDockGroup({ children }: { children: ReactNode }) {
+  const membersRef = useRef(new Map<string, GroupMember>());
+  const autoFoldedRef = useRef(new Set<string>());
+  const expandedIdRef = useRef<string | null>(null);
+
+  const foldSiblings = useCallback((id: string) => {
+    autoFoldedRef.current.clear();
+    for (const [otherId, other] of membersRef.current) {
+      if (otherId === id) continue;
+      if (other.size !== 'folded') {
+        autoFoldedRef.current.add(otherId);
+        other.setSize('folded');
+      }
+    }
+  }, []);
+
+  const register = useCallback((id: string, member: GroupMember) => {
+    membersRef.current.set(id, member);
+
+    // Persist can restore more than one panel as expanded; keep a single owner.
+    if (member.size === 'expanded') {
+      if (expandedIdRef.current && expandedIdRef.current !== id) {
+        member.setSize('normal');
+      } else if (expandedIdRef.current !== id) {
+        expandedIdRef.current = id;
+        foldSiblings(id);
+      }
+    }
+
+    return () => {
+      // Keep autoFoldedRef / expandedId across size-driven re-registration so Contract
+      // can restore siblings. Stale ids no-op when members are missing.
+      membersRef.current.delete(id);
+    };
+  }, [foldSiblings]);
+
+  const expand = useCallback((id: string) => {
+    const member = membersRef.current.get(id);
+    if (!member) return;
+    if (member.size === 'expanded') return;
+
+    // Match Process Matrix: folded → normal when nothing else is expanded.
+    // If another panel already owns the column, one Expand takes over.
+    if (member.size === 'folded' && !expandedIdRef.current) {
+      member.setSize('normal');
+      return;
+    }
+
+    foldSiblings(id);
+    expandedIdRef.current = id;
+    member.setSize('expanded');
+  }, [foldSiblings]);
+
+  const contract = useCallback((id: string) => {
+    const member = membersRef.current.get(id);
+    if (!member) return;
+    if (member.size === 'expanded') {
+      member.setSize('normal');
+      for (const otherId of autoFoldedRef.current) {
+        membersRef.current.get(otherId)?.setSize('normal');
+      }
+      autoFoldedRef.current.clear();
+      expandedIdRef.current = null;
+      return;
+    }
+    if (member.size === 'normal') member.setSize('folded');
+  }, []);
+
+  return (
+    <SideDockGroupContext.Provider value={{ register, expand, contract }}>
+      {children}
+    </SideDockGroupContext.Provider>
+  );
+}
 
 function copyDocumentStyles(source: Document, target: Document) {
   const theme = source.documentElement.getAttribute('data-theme');
@@ -66,12 +158,14 @@ function loadSize(key: string, fallback: PanelSize = 'normal'): PanelSize {
 }
 
 export function useDockablePanel(opts: {
+  id: string;
   title: string;
   storageKey: string;
   popoutName: string;
   width?: number;
   height?: number;
 }) {
+  const group = useContext(SideDockGroupContext);
   const [size, setSize] = useState<PanelSize>(() => loadSize(opts.storageKey));
   const [popped, setPopped] = useState(false);
   const [popMount, setPopMount] = useState<HTMLElement | null>(null);
@@ -87,6 +181,11 @@ export function useDockablePanel(opts: {
       /* private mode or quota */
     }
   }, [opts.storageKey, size]);
+
+  useEffect(() => {
+    if (!group) return;
+    return group.register(opts.id, { size, setSize });
+  }, [group, opts.id, size]);
 
   useEffect(() => {
     return () => {
@@ -110,12 +209,20 @@ export function useDockablePanel(opts: {
   }, [popped]);
 
   const expand = useCallback(() => {
+    if (group) {
+      group.expand(opts.id);
+      return;
+    }
     setSize((current) => (current === 'folded' ? 'normal' : 'expanded'));
-  }, []);
+  }, [group, opts.id]);
 
   const contract = useCallback(() => {
+    if (group) {
+      group.contract(opts.id);
+      return;
+    }
     setSize((current) => (current === 'expanded' ? 'normal' : 'folded'));
-  }, []);
+  }, [group, opts.id]);
 
   const dockBack = useCallback(() => {
     const win = popWindowRef.current;
@@ -165,6 +272,7 @@ export function useDockablePanel(opts: {
   }, [opts.height, opts.popoutName, opts.title, opts.width]);
 
   return {
+    id: opts.id,
     size,
     open,
     expanded,
@@ -201,11 +309,7 @@ export function DockableShell({
       className={`panel basket side-dock${open || popped ? '' : ' is-collapsed'}${expanded && !popped ? ' is-expanded' : ''}${popped ? ' is-popped' : ''} ${className}`.trim()}
       aria-label={ariaLabel ?? title}
       aria-expanded={open || popped}
-      style={
-        {
-          ...(expanded && !popped ? ({ '--side-dock-flex': '2.4' } as CSSProperties) : null),
-        } as CSSProperties
-      }
+      data-side-dock={chrome.id}
     >
       <div
         className="panel-h"
@@ -235,7 +339,7 @@ export function DockableShell({
                 title={
                   chrome.size === 'folded'
                     ? `Expand ${title} to its normal size`
-                    : `Expand ${title} to fill more of the window`
+                    : `Expand ${title} to use most of the right column`
                 }
               >
                 Expand
@@ -265,7 +369,7 @@ export function DockableShell({
   if (popped && popMount) {
     return (
       <>
-        <aside className="panel basket side-dock is-away" aria-label={`${title} (popped out)`}>
+        <aside className="panel basket side-dock is-away" aria-label={`${title} (popped out)`} data-side-dock={chrome.id}>
           <div className="panel-h">
             <h2>{title}</h2>
             <div className="panel-h-act">

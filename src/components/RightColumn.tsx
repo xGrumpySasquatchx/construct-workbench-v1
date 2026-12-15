@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { ConstructMapDoc } from '../model/mapview';
 import type { QcReport } from '../model/qc';
 import { ConstructMapPanel } from './ConstructMap';
+import { SideDockGroup } from './panelChrome';
 import { QcRegistrationPanel } from './QcRegistration';
 
 export function RightColumn({
@@ -45,18 +46,20 @@ export function RightColumn({
   }
 
   return (
-    <div className="basket-stack" aria-label="Right panels">
-      {viewer}
-      <ConstructMapPanel docs={mapDocs} demo={mapDemo} />
-      <QcRegistrationPanel
-        report={report}
-        showRegister={showRegister}
-        registered={registered}
-        registerTitle={registerTitle}
-        onRegister={onRegister}
-        extras={qcExtras}
-      />
-      {grip}
-    </div>
+    <SideDockGroup>
+      <div className="basket-stack" aria-label="Right panels">
+        {viewer}
+        <ConstructMapPanel docs={mapDocs} demo={mapDemo} />
+        <QcRegistrationPanel
+          report={report}
+          showRegister={showRegister}
+          registered={registered}
+          registerTitle={registerTitle}
+          onRegister={onRegister}
+          extras={qcExtras}
+        />
+        {grip}
+      </div>
+    </SideDockGroup>
   );
 }

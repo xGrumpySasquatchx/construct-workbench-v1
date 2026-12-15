@@ -345,6 +345,7 @@ export function ConstructMapPanel({
   demo?: boolean;
 }) {
   const chrome = useDockablePanel({
+    id: 'construct-map',
     title: 'Construct Map',
     storageKey: 'construct-workbench-v1-map-size',
     popoutName: 'construct-workbench-construct-map',

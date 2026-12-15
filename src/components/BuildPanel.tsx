@@ -189,6 +189,7 @@ export function BuildPanel({
   onOutbound: (specs: OutboundSpec[]) => void;
 }) {
   const chrome = useDockablePanel({
+    id: 'viewer',
     title: 'Viewer',
     storageKey: 'construct-workbench-v1-viewer-size',
     popoutName: 'construct-workbench-viewer',
