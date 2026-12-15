@@ -493,10 +493,10 @@ PROTEIN: list[tuple[str, str]] = [
         "p",
         "A UniProt import includes the chain plus every feature on that entry: signal, transit and propeptide, chain and peptide, domains and repeats, sites, disulfide bonds and other links, modifications, variants and conflicts, mutagenesis, secondary structure, sequence uncertainty, and non-adjacent residues. A natural variant is named by its substitution, such as R to C, with the UniProt description kept as the note. A search you saved before features were imported shows the chain bar until you search that entry again.",
     ),
-    ("h1", "Preferred translation and the cloning panel"),
+    ("h1", "Preferred sequences and the cloning panel"),
     (
         "p",
-        "Under the sequence, Preferred translation lists the codon categories already characterized for the protein, such as CHO high-frequency, Human harmonized, and Germline nucleotides. Check a category to use its first registered string. Open the category and check a later string to use that registration. The Preferred tag stays on the category.",
+        "Under the sequence, Preferred sequences lists the codon categories already characterized for the protein, in the same order and ranking colors as Antibody: CHO high-frequency (green), Human harmonized (yellow), and Germline nucleotides (red). Check a category to use its first registered string. Open the category count and check a later string to use that registration. The Preferred tag stays on the category. The Used column is how many registered molecules already carry that translation.",
     ),
     ("p", "Then say how this protein enters cloning."),
     ("li", "Cloning role. Stoichiometry is several chains in a fixed ratio, as with a TCR. Scaffold is a scaffold to build from. Antigen is a protein to make for an assay."),

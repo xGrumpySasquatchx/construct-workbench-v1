@@ -147,7 +147,8 @@ function RegionChoice({
   );
 }
 
-function SequenceChoice({
+/** Ranked codon categories with the same order and colors as the Antibody preferred list. */
+export function SequenceChoice({
   pickId,
   scope,
   title = '',
