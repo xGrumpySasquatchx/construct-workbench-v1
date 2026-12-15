@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import {
   PROTEIN_ROLES,
   addProteinAnnotation,
@@ -16,10 +16,25 @@ import {
   setAnnotationTypeShown,
   visibleAnnotations,
 } from '../model/proteins';
-import { characterizedTranslations, preferredTranslation } from '../model/sequences';
+import { characterizedTranslations } from '../model/sequences';
 import { SrcFolder } from './FacetRail';
+import { SequenceChoice } from './PreferredSequences';
 import type { NucleotideTranslation } from '../model/sequences';
 import type { ProteinAnnotation, ProteinDraft, ProteinRole } from '../model/types';
+
+/** Protein preferred list defaults narrower so Rank / Preferred stay aligned like Antibody. */
+const SEQ_ID_KEY = 'construct-workbench-v1-protein-seq-id';
+const SEQ_ID_DEFAULT = 220;
+
+function loadSeqIdWidth(): number {
+  try {
+    const n = Number(localStorage.getItem(SEQ_ID_KEY));
+    if (n >= 180 && n <= 900) return n;
+  } catch {
+    /* private mode */
+  }
+  return SEQ_ID_DEFAULT;
+}
 
 const ZOOMS = [50, 100, 200, 400];
 const THREE: Record<string, string> = {
@@ -315,58 +330,82 @@ function TranslationChoice({
   translations: NucleotideTranslation[];
   onPick: (id: string) => void;
 }) {
-  const preferred = preferredTranslation(translations);
-  const pick = draft.translationId ?? '';
+  const aminoAcid = draft.sequence?.sequence ?? '';
+  const accession = draft.sequence?.accession ?? draft.id;
+  const picks = { [draft.id]: draft.translationId ?? '' };
+  const hasChoice = translations.length > 1;
+  const [idW, setIdW] = useState(loadSeqIdWidth);
+  useEffect(() => {
+    try {
+      localStorage.setItem(SEQ_ID_KEY, String(idW));
+    } catch {
+      /* private mode or quota */
+    }
+  }, [idW]);
+  const applyWidth = (clientX: number, list: HTMLElement | null) => {
+    if (clientX <= 0) return;
+    const box = list?.getBoundingClientRect();
+    const max = Math.max(220, (box?.width ?? 800) - 180);
+    setIdW(Math.min(max, Math.max(180, Math.round(clientX - (box?.left ?? 0)))));
+  };
+  const startResize = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    event.preventDefault();
+    const list = event.currentTarget.parentElement;
+    const prevCursor = document.body.style.cursor;
+    const prevSelect = document.body.style.userSelect;
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    const move = (ev: PointerEvent) => applyWidth(ev.clientX, list);
+    const up = () => {
+      document.body.style.cursor = prevCursor;
+      document.body.style.userSelect = prevSelect;
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
   return (
-    <div className="gsv-translations">
-      <h4>Preferred translation</h4>
+    <section
+      className="ratio-plan gsv-translations"
+      aria-label="Preferred sequences"
+      style={{ '--seq-id-w': `${idW}px` } as CSSProperties}
+    >
+      <h3>Preferred sequences</h3>
       <p className="sm">
-        A registered protein keeps the codon categories already characterized for it. Check a category, or open it and
-        check one string. The preferred category stays marked.
+        Each protein uses the id from its panel well. The full translation is labeled Whole chain. Drag the divider
+        to read the sequence, then check a codon category or one registered string. The preferred category stays
+        marked.
       </p>
-      <div className="seq-options" role="group" aria-label={`Nucleotide sequence for ${draft.id}`}>
-        {translations.map((item) => {
-          const categoryChecked = !pick ? item.id === preferred?.id : pick === item.id || (item.registrations ?? []).some((registration) => registration.id === pick);
-          const open = categoryChecked;
-          return (
-            <div key={item.id} className="gsv-category">
-              <label className="seq-check">
-                <input type="checkbox" checked={categoryChecked} onChange={() => onPick(item.id)} />
-                <span>
-                  <span className="nm">{item.name}</span>
-                  {item.preferred ? <span className="pref-tag">Preferred</span> : null}
-                  <span className="sm">
-                    {item.registrations?.length ?? 0} registered · {(item.registrations?.[0]?.dna ?? item.dna ?? '').slice(0, 24)}
-                  </span>
-                </span>
-              </label>
-              {open
-                ? (item.registrations ?? []).map((registration) => (
-                    <label key={registration.id} className="seq-check gsv-string">
-                      <input
-                        type="checkbox"
-                        checked={
-                          pick === registration.id ||
-                          ((pick === item.id || (!pick && item.preferred)) && registration.n === 1)
-                        }
-                        onChange={() => onPick(registration.id)}
-                      />
-                      <span>
-                        <span className="nm">String {registration.n}</span>
-                        <span className="sm">{registration.note}</span>
-                        <span className="seq-aa">
-                          {registration.dna.slice(0, 36)}
-                          {registration.dna.length > 36 ? '…' : ''}
-                        </span>
-                      </span>
-                    </label>
-                  ))
-                : null}
-            </div>
-          );
-        })}
+      <div className="seq-chain">
+        <h4>
+          {draft.name || accession}
+          <span className="sm">1 region{hasChoice ? ' · 1 with a choice' : ''}</span>
+        </h4>
+        <div className="seq-list" role="table" aria-label={`Nucleotide choices for ${draft.name || accession}`}>
+          <SequenceChoice
+            pickId={draft.id}
+            scope="Whole chain"
+            title={accession}
+            detail={`${aminoAcid.length} aa`}
+            aminoAcid={aminoAcid}
+            nucleotides={translations}
+            picks={picks}
+            onPick={(_regionId, translationId) => onPick(translationId)}
+          />
+          <button
+            type="button"
+            className="seq-col-grip"
+            draggable={true}
+            aria-label="Resize protein column"
+            title="Drag to read the protein. Double-click to reset."
+            onDrag={(event) => applyWidth(event.clientX, event.currentTarget.parentElement)}
+            onPointerDown={startResize}
+            onDoubleClick={() => setIdW(SEQ_ID_DEFAULT)}
+          />
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
 
