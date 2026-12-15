@@ -43,7 +43,7 @@ export function QcRegistrationPanel({
         </span>
       }
     >
-      <p className="sm cmap-lead">{report.summary}</p>
+      <p className="sm qc-lead">{report.summary}</p>
       <ul className="qc-list" aria-label="QC checks">
         {report.checks.map((item) => (
           <li key={item.id} className={`qc-row is-${item.tone}`}>

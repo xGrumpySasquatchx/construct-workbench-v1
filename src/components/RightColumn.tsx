@@ -1,14 +1,10 @@
 import type { ReactNode } from 'react';
-import type { ConstructMapDoc } from '../model/mapview';
 import type { QcReport } from '../model/qc';
-import { ConstructMapPanel } from './ConstructMap';
 import { SideDockGroup } from './panelChrome';
 import { QcRegistrationPanel } from './QcRegistration';
 
 export function RightColumn({
   viewer,
-  mapDocs,
-  mapDemo,
   report,
   showRegister,
   registered,
@@ -21,8 +17,6 @@ export function RightColumn({
   grip,
 }: {
   viewer?: ReactNode;
-  mapDocs: ConstructMapDoc[];
-  mapDemo?: boolean;
   report: QcReport;
   showRegister?: boolean;
   registered?: boolean;
@@ -36,9 +30,9 @@ export function RightColumn({
 }) {
   if (!columnOpen) {
     return (
-      <aside className="panel basket is-folded" aria-label="Viewer, Construct Map, and QC">
+      <aside className="panel basket is-folded" aria-label="Viewer and QC">
         <div className="panel-h" onClick={onFoldColumn}>
-          <h2>Viewer · Map · QC</h2>
+          <h2>Viewer · QC</h2>
           <div className="panel-h-act">{fold}</div>
         </div>
       </aside>
@@ -49,7 +43,6 @@ export function RightColumn({
     <SideDockGroup>
       <div className="basket-stack" aria-label="Right panels">
         {viewer}
-        <ConstructMapPanel docs={mapDocs} demo={mapDemo} />
         <QcRegistrationPanel
           report={report}
           showRegister={showRegister}
