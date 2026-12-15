@@ -25,6 +25,7 @@ export function QcRegistrationPanel({
   extras?: ReactNode;
 }) {
   const chrome = useDockablePanel({
+    id: 'qc-registration',
     title: 'QC & Registration',
     storageKey: 'construct-workbench-v1-qc-size',
     popoutName: 'construct-workbench-qc-registration',

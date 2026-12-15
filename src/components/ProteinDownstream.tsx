@@ -189,6 +189,7 @@ export function ProteinHandoff({
   onOutbound: (specs: OutboundSpec[]) => void;
 }) {
   const chrome = useDockablePanel({
+    id: 'viewer',
     title: 'Viewer',
     storageKey: 'construct-workbench-v1-protein-viewer-size',
     popoutName: 'construct-workbench-protein-viewer',

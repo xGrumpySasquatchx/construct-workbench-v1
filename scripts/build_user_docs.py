@@ -264,7 +264,7 @@ ANTIBODY: list[tuple[str, str]] = [
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
-    ("li", "Each right panel has Pop out, Expand, and Contract. Pop out opens that panel in its own window. Expand grows it; Contract steps it back toward the header."),
+    ("li", "Each right panel has Pop out, Expand, and Contract — the same pattern as Process Matrix. Pop out opens that panel in its own window. Expand fills most of the right column (the other right panels fold to their headers). Contract steps it back toward the header and restores the siblings."),
     ("li", "Theme changes the colors."),
     (
         "p",
@@ -412,7 +412,7 @@ ANTIBODY: list[tuple[str, str]] = [
         "p",
         "Construct Map sits under the Viewer. Each construct opens in Sequence or Map. Sequence is a Geneious Prime–style view: colored bases, a ruler, directed annotation arrows on Insert and Backbone tracks, and an Annotations and Tracks panel that turns tracks and types on or off. Map draws a Geneious-style circular or linear schematic. When nothing is selected yet, seeded demo constructs keep the panel filled. Circular is available when a backbone is present; otherwise the map stays linear.",
     ),
-    ("li", "Pop out opens Construct Map in its own window. Expand grows the panel; Contract steps it back, then folds it to the header."),
+    ("li", "Pop out opens Construct Map in its own window. Expand fills most of the right column (Viewer and QC fold to headers); Contract steps it back, then folds it to the header."),
     ("h1", "QC & Registration"),
     (
         "p",
@@ -447,7 +447,7 @@ PROTEIN: list[tuple[str, str]] = [
     ),
     ("li", "Drag the edge between columns to give one column more room. Double-click that edge to put the width back."),
     ("li", "Expand View hides the side columns so the center fills the window. Restore View brings them back."),
-    ("li", "Each right panel has Pop out, Expand, and Contract, the same controls Antibody uses."),
+    ("li", "Each right panel has Pop out, Expand, and Contract — the same pattern as Process Matrix and Antibody. Expand fills most of the right column; Contract steps it back toward the header."),
     ("li", "Theme changes the colors."),
     (
         "p",
