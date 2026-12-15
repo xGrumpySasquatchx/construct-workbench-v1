@@ -33,15 +33,20 @@ export function SideDockGroup({ children }: { children: ReactNode }) {
   const expandedIdRef = useRef<string | null>(null);
 
   const foldSiblings = useCallback((id: string) => {
-    autoFoldedRef.current.clear();
+    // Keep previously auto-folded siblings across Expand takeover so Contract
+    // can restore every panel that Expand folded (not only the last owner).
+    const next = new Set<string>();
     for (const [otherId, other] of membersRef.current) {
       if (otherId === id) continue;
-      if (other.size !== 'folded') {
-        autoFoldedRef.current.add(otherId);
-        membersRef.current.set(otherId, { ...other, size: 'folded' });
-        other.setSize('folded');
+      if (other.size !== 'folded' || autoFoldedRef.current.has(otherId)) {
+        next.add(otherId);
+        if (other.size !== 'folded') {
+          membersRef.current.set(otherId, { ...other, size: 'folded' });
+          other.setSize('folded');
+        }
       }
     }
+    autoFoldedRef.current = next;
   }, []);
 
   const register = useCallback((id: string, member: GroupMember) => {

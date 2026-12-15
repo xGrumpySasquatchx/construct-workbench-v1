@@ -125,7 +125,7 @@ function circularArcPath(
   ].join(' ');
 }
 
-function CircularMap({ doc, size = 220 }: { doc: ConstructMapDoc; size?: number }) {
+function CircularMap({ doc, size = 180 }: { doc: ConstructMapDoc; size?: number }) {
   const cx = size / 2;
   const cy = size / 2;
   const r = size * 0.34;
@@ -251,11 +251,18 @@ function MapLayoutToggle({
   );
 }
 
-function MapCard({ doc }: { doc: ConstructMapDoc }) {
-  const [view, setView] = useState<'map' | 'sequence'>('sequence');
-  const [mode, setMode] = useState<LayoutMode>(doc.circular ? 'circular' : 'linear');
+function MapCard({
+  doc,
+  view,
+  layout,
+  onLayout,
+}: {
+  doc: ConstructMapDoc;
+  view: 'map' | 'sequence';
+  layout: LayoutMode;
+  onLayout: (mode: LayoutMode) => void;
+}) {
   const canCircular = doc.circular;
-  const layout: LayoutMode = mode === 'circular' && canCircular ? 'circular' : 'linear';
 
   return (
     <div className="cmap-card">
@@ -264,49 +271,12 @@ function MapCard({ doc }: { doc: ConstructMapDoc }) {
           <div className="cmap-title">{doc.name}</div>
           <div className="sm">{doc.note}</div>
         </div>
-        <div className="cmap-modes" role="tablist" aria-label="Construct view">
-          <button
-            className="btn sm"
-            type="button"
-            role="tab"
-            aria-selected={view === 'sequence'}
-            aria-pressed={view === 'sequence'}
-            onClick={() => setView('sequence')}
-          >
-            Sequence
-          </button>
-          <button
-            className="btn sm"
-            type="button"
-            role="tab"
-            aria-selected={view === 'map'}
-            aria-pressed={view === 'map'}
-            onClick={() => setView('map')}
-          >
-            Map
-          </button>
-        </div>
       </div>
       {view === 'sequence' ? (
         <ConstructSequenceViewer doc={doc} />
       ) : (
         <div className="cmap-map-stage">
           <div className="cmap-map-canvas">
-            <div className="cmap-seg" role="group" aria-label="Circular or Linear">
-              <button
-                className="btn sm"
-                type="button"
-                aria-pressed={layout === 'circular'}
-                disabled={!canCircular}
-                title={canCircular ? 'Circular overview' : 'No backbone — linear only'}
-                onClick={() => setMode('circular')}
-              >
-                Circular
-              </button>
-              <button className="btn sm" type="button" aria-pressed={layout === 'linear'} onClick={() => setMode('linear')}>
-                Linear
-              </button>
-            </div>
             {layout === 'circular' ? <CircularMap doc={doc} /> : <LinearMap doc={doc} />}
             <ul className="cmap-legend">
               {doc.features.slice(0, 8).map((f) => (
@@ -322,7 +292,7 @@ function MapCard({ doc }: { doc: ConstructMapDoc }) {
           </div>
           <aside className="cmap-options" aria-label="Map options">
             <div className="cmap-options-h">General</div>
-            <MapLayoutToggle mode={layout} onChange={setMode} canCircular={canCircular} name={`cmap-layout-${doc.id}`} />
+            <MapLayoutToggle mode={layout} onChange={onLayout} canCircular={canCircular} name={`cmap-layout-${doc.id}`} />
             <label className="cmap-check is-on is-static">
               <input type="checkbox" checked readOnly />
               <span>
@@ -353,6 +323,15 @@ export function ConstructMapPanel({
   const list = useMemo(() => docs, [docs]);
   const [activeId, setActiveId] = useState(list[0]?.id ?? '');
   const active = list.find((doc) => doc.id === activeId) ?? list[0];
+  const [view, setView] = useState<'map' | 'sequence'>('map');
+  const [mode, setMode] = useState<LayoutMode>('circular');
+  const canCircular = Boolean(active?.circular);
+  const layout: LayoutMode = mode === 'circular' && canCircular ? 'circular' : 'linear';
+
+  function chooseLayout(next: LayoutMode) {
+    setMode(next);
+    setView('map');
+  }
 
   return (
     <DockableShell
@@ -365,13 +344,56 @@ export function ConstructMapPanel({
         </span>
       }
     >
+      <div className="cmap-toolbar" aria-label="Construct map controls">
+        <div className="cmap-seg cmap-seg-primary" role="group" aria-label="Circular or Linear">
+          <button
+            className="btn sm"
+            type="button"
+            aria-pressed={view === 'map' && layout === 'circular'}
+            disabled={!canCircular}
+            title={canCircular ? 'Circular construct map' : 'No backbone — linear only'}
+            onClick={() => chooseLayout('circular')}
+          >
+            Circular
+          </button>
+          <button
+            className="btn sm"
+            type="button"
+            aria-pressed={view === 'map' && layout === 'linear'}
+            title="Linear construct map"
+            onClick={() => chooseLayout('linear')}
+          >
+            Linear
+          </button>
+        </div>
+        <div className="cmap-modes" role="tablist" aria-label="Construct view">
+          <button
+            className="btn sm"
+            type="button"
+            role="tab"
+            aria-selected={view === 'map'}
+            aria-pressed={view === 'map'}
+            onClick={() => setView('map')}
+          >
+            Map
+          </button>
+          <button
+            className="btn sm"
+            type="button"
+            role="tab"
+            aria-selected={view === 'sequence'}
+            aria-pressed={view === 'sequence'}
+            onClick={() => setView('sequence')}
+          >
+            Sequence
+          </button>
+        </div>
+      </div>
       <p className="sm cmap-lead">
-        {demo
-          ? 'Seeded demo constructs until a selection is on the bench. Sequence defaults to a Geneious-style light track with annotations, residues, and Translation together.'
-          : 'Sequence matches Geneious: annotations and residues on one light track, with Translation. Map keeps Circular / Linear overviews.'}
+        {demo ? 'Seeded demo maps until a selection is on the bench.' : 'Map overview and Geneious-style sequence for the active construct.'}
       </p>
       {list.length > 1 ? (
-        <div className="cmap-modes" role="tablist" aria-label="Construct documents">
+        <div className="cmap-modes cmap-docs" role="tablist" aria-label="Construct documents">
           {list.map((doc) => (
             <button
               key={doc.id}
@@ -387,7 +409,9 @@ export function ConstructMapPanel({
           ))}
         </div>
       ) : null}
-      <div className="cmap-stack">{active ? <MapCard key={active.id} doc={active} /> : null}</div>
+      <div className="cmap-stack">
+        {active ? <MapCard key={active.id} doc={active} view={view} layout={layout} onLayout={chooseLayout} /> : null}
+      </div>
     </DockableShell>
   );
 }
