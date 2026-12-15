@@ -38,6 +38,7 @@ export function SideDockGroup({ children }: { children: ReactNode }) {
       if (otherId === id) continue;
       if (other.size !== 'folded') {
         autoFoldedRef.current.add(otherId);
+        membersRef.current.set(otherId, { ...other, size: 'folded' });
         other.setSize('folded');
       }
     }
@@ -71,12 +72,14 @@ export function SideDockGroup({ children }: { children: ReactNode }) {
     // Match Process Matrix: folded → normal when nothing else is expanded.
     // If another panel already owns the column, one Expand takes over.
     if (member.size === 'folded' && !expandedIdRef.current) {
+      membersRef.current.set(id, { ...member, size: 'normal' });
       member.setSize('normal');
       return;
     }
 
     foldSiblings(id);
     expandedIdRef.current = id;
+    membersRef.current.set(id, { ...member, size: 'expanded' });
     member.setSize('expanded');
   }, [foldSiblings]);
 
@@ -84,20 +87,27 @@ export function SideDockGroup({ children }: { children: ReactNode }) {
     const member = membersRef.current.get(id);
     if (!member) return;
     if (member.size === 'expanded') {
+      membersRef.current.set(id, { ...member, size: 'normal' });
       member.setSize('normal');
       for (const otherId of autoFoldedRef.current) {
-        membersRef.current.get(otherId)?.setSize('normal');
+        const other = membersRef.current.get(otherId);
+        if (!other) continue;
+        membersRef.current.set(otherId, { ...other, size: 'normal' });
+        other.setSize('normal');
       }
       autoFoldedRef.current.clear();
       expandedIdRef.current = null;
       return;
     }
-    if (member.size === 'normal') member.setSize('folded');
+    if (member.size === 'normal') {
+      membersRef.current.set(id, { ...member, size: 'folded' });
+      member.setSize('folded');
+    }
   }, []);
 
   return (
     <SideDockGroupContext.Provider value={{ register, expand, contract }}>
-      {children}
+      <div className="side-dock-group">{children}</div>
     </SideDockGroupContext.Provider>
   );
 }
