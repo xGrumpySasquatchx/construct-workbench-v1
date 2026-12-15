@@ -88,6 +88,8 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
   const longDoc = sequence.length > LETTER_LIMIT;
   const [zoom, setZoom] = useState(100);
   const [wrapped, setWrapped] = useState(true);
+  const [showCircularOverview, setShowCircularOverview] = useState(doc.circular);
+  const [showLinearView, setShowLinearView] = useState(true);
   const [showSequence, setShowSequence] = useState(true);
   const [showAnnotations, setShowAnnotations] = useState(true);
   const [hiddenTracks, setHiddenTracks] = useState<Set<TrackKey>>(() => new Set());
@@ -181,14 +183,9 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
           Annotations
         </button>
         {useLetterGrid ? (
-          <>
-            <button type="button" className="btn sm" aria-pressed={!wrapped} onClick={() => setWrapped(false)}>
-              Linear
-            </button>
-            <button type="button" className="btn sm" aria-pressed={wrapped} onClick={() => setWrapped(true)}>
-              Wrap
-            </button>
-          </>
+          <button type="button" className="btn sm" aria-pressed={wrapped} onClick={() => setWrapped((v) => !v)}>
+            Wrap
+          </button>
         ) : null}
       </div>
       <p className="sm gsv-inspect">
@@ -198,7 +195,12 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
       </p>
       <div className="gsv-stage csv-stage">
         <div className="gsv-main">
-          {showAnnotations ? (
+          {showCircularOverview && doc.circular ? (
+            <div className="csv-circular-overview" aria-label="Circular overview">
+              <SequenceCircularOverview doc={doc} features={visibleFeatures} cursor={at} onCursor={setCursor} />
+            </div>
+          ) : null}
+          {showLinearView && showAnnotations ? (
             <ScaledTracks
               features={visibleFeatures}
               length={sequence.length}
@@ -241,7 +243,42 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
             )
           ) : null}
         </div>
-        <aside className="gsv-types" aria-label="Annotations and Tracks">
+        <aside className="gsv-types csv-options" aria-label="Annotations and Tracks">
+          <h4>General</h4>
+          <div className="csv-layout-toggles" role="group" aria-label="Circular and Linear">
+            <label className={`cmap-check${showCircularOverview && doc.circular ? ' is-on' : ''}${doc.circular ? '' : ' is-disabled'}`}>
+              <input
+                type="checkbox"
+                checked={showCircularOverview && doc.circular}
+                disabled={!doc.circular}
+                onChange={(event) => setShowCircularOverview(event.target.checked)}
+              />
+              <span>
+                <strong>Circular</strong>
+                <em>Overview</em>
+              </span>
+            </label>
+            <label className={`cmap-check${showLinearView ? ' is-on' : ''}`}>
+              <input
+                type="checkbox"
+                checked={showLinearView}
+                onChange={(event) => setShowLinearView(event.target.checked)}
+              />
+              <span>
+                <strong>Linear</strong>
+                <em>View</em>
+              </span>
+            </label>
+            {useLetterGrid ? (
+              <label className={`cmap-check${wrapped ? ' is-on' : ''}`}>
+                <input type="checkbox" checked={wrapped} onChange={(event) => setWrapped(event.target.checked)} />
+                <span>
+                  <strong>Wrap</strong>
+                  <em>Fit rows to width</em>
+                </span>
+              </label>
+            ) : null}
+          </div>
           <h4>Annotations and Tracks</h4>
           <label className="seq-check">
             <input
@@ -327,6 +364,96 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
         </aside>
       </div>
     </section>
+  );
+}
+
+function labelContrast(hex: string): string {
+  const raw = hex.replace('#', '');
+  if (raw.length < 6) return '#141414';
+  const r = Number.parseInt(raw.slice(0, 2), 16);
+  const g = Number.parseInt(raw.slice(2, 4), 16);
+  const b = Number.parseInt(raw.slice(4, 6), 16);
+  const luma = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luma > 0.62 ? '#141414' : '#FFFFFF';
+}
+
+function SequenceCircularOverview({
+  doc,
+  features,
+  cursor,
+  onCursor,
+}: {
+  doc: ConstructMapDoc;
+  features: MapFeature[];
+  cursor: number;
+  onCursor: (position: number) => void;
+}) {
+  const size = 200;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size * 0.34;
+  const band = 11;
+  const insert = features.filter((f) => f.track === 'insert');
+  const backbone = features.filter((f) => f.track === 'backbone');
+  const rings = backbone.length ? [insert, backbone] : [features];
+  const cursorA = ((cursor - 1) / Math.max(1, doc.length)) * Math.PI * 2 - Math.PI / 2;
+
+  return (
+    <svg className="cmap-svg cmap-circular csv-circ-svg" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${doc.name} circular overview`}>
+      <circle cx={cx} cy={cy} r={r} fill="none" className="cmap-backbone-ring" />
+      {rings.map((ringFeatures, ring) => {
+        const mid = r - (ring === 0 ? band * 0.1 : band * 1.1);
+        const r0 = mid - band / 2;
+        const r1 = mid + band / 2;
+        return ringFeatures.map((f) => {
+          const a0 = (f.start / doc.length) * Math.PI * 2 - Math.PI / 2;
+          const a1 = Math.max(a0 + 0.02, (f.end / doc.length) * Math.PI * 2 - Math.PI / 2);
+          const large = a1 - a0 > Math.PI ? 1 : 0;
+          const midA = (a0 + a1) / 2;
+          const path = [
+            `M${cx + r0 * Math.cos(a0)},${cy + r0 * Math.sin(a0)}`,
+            `A${r0},${r0} 0 ${large} 1 ${cx + r0 * Math.cos(a1)},${cy + r0 * Math.sin(a1)}`,
+            `L${cx + r1 * Math.cos(a1)},${cy + r1 * Math.sin(a1)}`,
+            `A${r1},${r1} 0 ${large} 0 ${cx + r1 * Math.cos(a0)},${cy + r1 * Math.sin(a0)}`,
+            'Z',
+          ].join(' ');
+          const arcLen = (a1 - a0) * mid;
+          return (
+            <g key={f.id} style={{ cursor: 'pointer' }} onClick={() => onCursor(f.start)}>
+              <path d={path} fill={f.color} stroke="rgba(0,0,0,.18)" strokeWidth={0.5}>
+                <title>{`${f.name} · ${f.start}–${f.end}`}</title>
+              </path>
+              {arcLen > 26 ? (
+                <text
+                  x={cx + mid * Math.cos(midA)}
+                  y={cy + mid * Math.sin(midA)}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  className="cmap-feat-label"
+                  fill={labelContrast(f.color)}
+                  transform={`rotate(${(midA * 180) / Math.PI + 90}, ${cx + mid * Math.cos(midA)}, ${cy + mid * Math.sin(midA)})`}
+                >
+                  {f.name.length > 12 ? `${f.name.slice(0, 10)}…` : f.name}
+                </text>
+              ) : null}
+            </g>
+          );
+        });
+      })}
+      <line
+        x1={cx}
+        y1={cy}
+        x2={cx + (r + 10) * Math.cos(cursorA)}
+        y2={cy + (r + 10) * Math.sin(cursorA)}
+        className="csv-cursor-ray"
+      />
+      <text x={cx} y={cy - 4} textAnchor="middle" className="cmap-label">
+        {doc.name.length > 22 ? `${doc.name.slice(0, 20)}…` : doc.name}
+      </text>
+      <text x={cx} y={cy + 10} textAnchor="middle" className="cmap-muted">
+        {doc.length.toLocaleString()} bp
+      </text>
+    </svg>
   );
 }
 
