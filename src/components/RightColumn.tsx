@@ -5,6 +5,7 @@ import { ConstructMapPanel } from './ConstructMap';
 import { QcRegistrationPanel } from './QcRegistration';
 
 export function RightColumn({
+  viewer,
   mapDocs,
   mapDemo,
   report,
@@ -18,6 +19,7 @@ export function RightColumn({
   fold,
   grip,
 }: {
+  viewer?: ReactNode;
   mapDocs: ConstructMapDoc[];
   mapDemo?: boolean;
   report: QcReport;
@@ -33,9 +35,9 @@ export function RightColumn({
 }) {
   if (!columnOpen) {
     return (
-      <aside className="panel basket is-folded" aria-label="Construct Map and QC">
+      <aside className="panel basket is-folded" aria-label="Viewer, Construct Map, and QC">
         <div className="panel-h" onClick={onFoldColumn}>
-          <h2>Map · QC</h2>
+          <h2>Viewer · Map · QC</h2>
           <div className="panel-h-act">{fold}</div>
         </div>
       </aside>
@@ -44,6 +46,7 @@ export function RightColumn({
 
   return (
     <div className="basket-stack" aria-label="Right panels">
+      {viewer}
       <ConstructMapPanel docs={mapDocs} demo={mapDemo} />
       <QcRegistrationPanel
         report={report}
