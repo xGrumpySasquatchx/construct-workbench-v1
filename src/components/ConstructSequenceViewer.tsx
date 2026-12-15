@@ -230,10 +230,22 @@ export function ConstructSequenceViewer({ doc }: { doc: ConstructMapDoc }) {
         >
           Annotations
         </button>
-        <button type="button" className="btn sm" aria-pressed={!wrapped} onClick={() => setWrapped(false)}>
-          Linear
+        <button
+          type="button"
+          className="btn sm"
+          aria-pressed={!wrapped}
+          title="Show the sequence as one unwrapped track"
+          onClick={() => setWrapped(false)}
+        >
+          Unwrap
         </button>
-        <button type="button" className="btn sm" aria-pressed={wrapped} onClick={() => setWrapped(true)}>
+        <button
+          type="button"
+          className="btn sm"
+          aria-pressed={wrapped}
+          title="Wrap the sequence into rows"
+          onClick={() => setWrapped(true)}
+        >
           Wrap
         </button>
       </div>

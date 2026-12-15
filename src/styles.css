@@ -322,16 +322,15 @@ button.gsv-res{cursor:pointer}
 .list > .pathbar,.list > .panel-h,.list > .ratio-plan{flex:none}
 .list > .rows{flex:1 1 auto; min-height:0; overflow:auto}
 .basket > .panel-h,.basket > .viewer-tabs{flex:none}
-.side-dock-group{min-width:0; max-width:100%; height:100%; min-height:0; display:flex; flex-direction:column; align-self:stretch}
+.side-dock-group{min-width:0; max-width:100%; height:100%; min-height:0; overflow:hidden; display:flex; flex-direction:column; align-self:stretch}
 .basket-stack{position:relative; min-width:0; max-width:100%; height:100%; min-height:0; overflow:hidden;
   display:flex; flex-direction:column; gap:8px; flex:1 1 auto; align-self:stretch}
-.basket-stack > .side-dock{flex:1 1 0%; min-height:120px}
+.basket-stack > .side-dock{flex:1 1 0%; min-height:0}
 .basket-stack > .side-dock.is-collapsed,.basket-stack > .side-dock.is-away{flex:0 0 auto; min-height:0}
-/* Expanded panel fills the column; siblings are folded by SideDockGroup (Process Matrix pattern). */
-.basket-stack > .side-dock.is-expanded{flex:1 1 auto; min-height:min(48vh,560px)}
+/* Expanded panel fills the remaining right-column height; stay inside the wrap grid (do not use vh min-heights that push under Process Matrix). */
+.basket-stack > .side-dock.is-expanded{flex:1 1 0%; min-height:0}
 .basket-stack:has(> .side-dock.is-expanded) > .side-dock:not(.is-expanded):not(.is-away){flex:0 0 auto; min-height:0}
-.basket-stack:has(> .side-dock.is-expanded){min-height:min(62vh,720px)}
-.side-dock{display:flex; flex-direction:column; overflow:hidden}
+.side-dock{display:flex; flex-direction:column; overflow:hidden; min-height:0}
 .side-dock.is-popped{flex:1; height:100%; border-radius:8px}
 .side-dock.is-away,.side-dock.is-collapsed{height:auto}
 .side-dock.is-collapsed .side-dock-body{display:none}
@@ -339,20 +338,33 @@ button.gsv-res{cursor:pointer}
 .side-dock .panel-h-act .btn:disabled{opacity:.45; cursor:default}
 .side-dock-body{flex:1 1 auto; min-height:0; overflow:auto; padding:8px 10px 10px; display:flex; flex-direction:column; gap:8px}
 .cmap-lead{margin:0}
-.cmap-stack{display:flex; flex-direction:column; gap:10px}
-.cmap-card{border:1px solid var(--rule); border-radius:8px; padding:8px; background:var(--card)}
-.cmap-card-h{display:flex; justify-content:space-between; gap:8px; align-items:flex-start; margin-bottom:6px}
+.cmap-toolbar{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; flex:none}
+.cmap-stack{display:flex; flex-direction:column; gap:10px; min-height:0}
+.cmap-card{border:1px solid var(--rule); border-radius:8px; padding:8px; background:var(--card); min-width:0}
+.cmap-card-h{display:flex; justify-content:space-between; gap:8px; align-items:flex-start; margin-bottom:6px; flex-wrap:wrap}
 .cmap-title{font-size:12.5px; font-weight:650}
+.side-dock.is-expanded .cmap-lead,
+.side-dock.is-expanded .cmap-options,
+.side-dock.is-expanded .cmap-legend,
+.side-dock.is-expanded .cmap-docs,
+.side-dock.is-expanded .cmap-card-h{display:none}
+.side-dock.is-expanded .cmap-card{padding:0; border:0; background:transparent}
+.side-dock.is-expanded .cmap-map-stage{flex:1 1 auto; min-height:0}
+.side-dock.is-expanded .cmap-map-canvas{flex:1 1 auto; min-height:0; justify-content:flex-start}
 .cmap-modes{display:flex; gap:4px; flex:none; flex-wrap:wrap}
 .cmap-map-modes{margin:0 0 6px}
 .cmap-modes .btn[aria-pressed="true"]{background:var(--grain-bg); border-color:transparent; color:var(--grain)}
-.cmap-map-stage{display:flex; gap:8px; align-items:flex-start; min-width:0; flex-wrap:wrap}
-.cmap-map-canvas{flex:1 1 180px; min-width:0; display:flex; flex-direction:column; gap:6px}
-.cmap-options{flex:1 1 120px; max-width:160px; border:1px solid var(--rule); border-radius:6px; background:var(--panel,#F7F8F9); padding:8px; display:flex; flex-direction:column; gap:6px}
-.cmap-circular{min-height:200px}
-.side-dock.is-expanded .cmap-circular{min-height:260px}
+.cmap-map-stage{display:flex; flex-direction:column; gap:8px; align-items:stretch; min-width:0}
+.cmap-map-canvas{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:6px}
+.cmap-options{flex:none; width:100%; max-width:none; border:1px solid var(--rule); border-radius:6px; background:var(--panel,#F7F8F9); padding:8px; display:flex; flex-direction:column; gap:6px}
+.cmap-circular{min-height:140px}
+.side-dock.is-expanded .cmap-circular{min-height:160px; width:100%; max-width:220px; margin:0 auto}
+.side-dock.is-expanded .cmap-linear{min-height:64px; width:100%}
+.side-dock.is-expanded .side-dock-body{gap:6px}
+.side-dock.is-expanded .cmap-stack,.side-dock.is-expanded .cmap-card{flex:1 1 auto; min-height:0; display:flex; flex-direction:column}
 .cmap-options-h,.cmap-layout-title{font-size:11px; font-weight:650; color:var(--ink-2); letter-spacing:0.02em; text-transform:uppercase}
 .cmap-seg{display:inline-flex; gap:0; border:1px solid var(--rule); border-radius:6px; overflow:hidden; align-self:flex-start}
+.cmap-seg-primary{box-shadow:0 0 0 1px color-mix(in srgb, var(--grain) 28%, transparent)}
 .cmap-seg .btn{border:0; border-radius:0; margin:0; min-width:72px}
 .cmap-seg .btn + .btn{border-left:1px solid var(--rule)}
 .cmap-seg .btn[aria-pressed="true"]{background:var(--grain-bg); color:var(--grain); font-weight:650}
@@ -421,8 +433,6 @@ button.gsv-res{cursor:pointer}
 :root:not([data-theme="light"]) .csv-geneious .gsv-line-no,:root[data-theme="dark"] .csv-geneious .gsv-line-no,
 :root:not([data-theme="light"]) .csv-geneious .gsv-ruler .gsv-res,:root[data-theme="dark"] .csv-geneious .gsv-ruler .gsv-res{
   color:#8C8C8C}
-.basket-stack > .side-dock{min-height:100px}
-.basket-stack:has(> .side-dock.is-expanded) > .side-dock.is-expanded{min-height:min(48vh,560px)}
 .cmap-svg{width:100%; height:auto; display:block; background:#fff; border-radius:6px; border:1px solid var(--rule-2)}
 :root:not([data-theme="light"]) .cmap-svg,:root[data-theme="dark"] .cmap-svg{background:#18212A}
 .cmap-label{font-size:10px; font-weight:650; fill:#141414}
