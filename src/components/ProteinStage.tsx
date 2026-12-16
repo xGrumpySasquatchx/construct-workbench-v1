@@ -289,6 +289,12 @@ export function ProteinStage({
       onDelete={onDelete}
       onChange={onChange}
       viewer={right}
+      workerId={workerId}
+      work={work}
+      onWorker={onWorker}
+      onPickUp={onPickUp}
+      onPause={onPause}
+      onDone={onDone}
     />
   );
 }

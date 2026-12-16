@@ -20,6 +20,7 @@ import {
   type ProteinSearchBy,
 } from '../model/proteins';
 import type { ProteinDraft, ProteinFamily, ProteinScheme, ProteinSequenceRecord, ProteinUse } from '../model/types';
+import { TEAM, workStatusLabel, workerName, type PanelWork } from '../model/work';
 import { ProteinSequenceViewer } from './ProteinSequenceViewer';
 import {
   AccessionLinks,
@@ -47,6 +48,12 @@ export function ProteinBench({
   onChange,
   scheme,
   viewer,
+  workerId,
+  work,
+  onWorker,
+  onPickUp,
+  onPause,
+  onDone,
 }: {
   drafts: ProteinDraft[];
   activeId: string | null;
@@ -61,6 +68,12 @@ export function ProteinBench({
   onChange: (draft: ProteinDraft) => void;
   scheme: ProteinScheme;
   viewer: ReactNode;
+  workerId: string;
+  work: PanelWork[];
+  onWorker: (id: string) => void;
+  onPickUp: (id: string) => void;
+  onPause: (id: string) => void;
+  onDone: (id: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const registered = proteinById(activeId ?? '');
@@ -88,6 +101,12 @@ export function ProteinBench({
           onNew={() => onNew()}
           onOpen={onOpen}
           onDelete={onDelete}
+          workerId={workerId}
+          work={work}
+          onWorker={onWorker}
+          onPickUp={onPickUp}
+          onPause={onPause}
+          onDone={onDone}
         />
         <main className="panel list">
           <div className="panel-h">
@@ -135,6 +154,12 @@ function ProteinRail({
   onNew,
   onOpen,
   onDelete,
+  workerId,
+  work,
+  onWorker,
+  onPickUp,
+  onPause,
+  onDone,
 }: {
   drafts: ProteinDraft[];
   activeId: string | null;
@@ -147,6 +172,12 @@ function ProteinRail({
   onNew: () => void;
   onOpen: (id: string) => void;
   onDelete: (id: string) => void;
+  workerId: string;
+  work: PanelWork[];
+  onWorker: (id: string) => void;
+  onPickUp: (id: string) => void;
+  onPause: (id: string) => void;
+  onDone: (id: string) => void;
 }) {
   const q = proteinSearchText(query.trim());
   const draftRows = drafts.filter((draft) => {
@@ -221,6 +252,18 @@ function ProteinRail({
               <div className="src-empty">No drafts yet.</div>
             )}
           </div>
+          <div className="work-as">
+            <label>
+              Working as
+              <select aria-label="Working as" value={workerId} onChange={(event) => onWorker(event.target.value)}>
+                {TEAM.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
           {PROTEIN_FAMILIES.map((family) => {
             const rows = PROTEINS.filter((protein) => protein.family === family.id).filter((protein) => {
               if (!q) return true;
@@ -234,19 +277,42 @@ function ProteinRail({
                   <span className="src-n">{rows.length}</span>
                 </div>
                 {rows.length ? (
-                  rows.map((protein) => (
-                    <button
-                      key={protein.id}
-                      type="button"
-                      className={`req-row${protein.id === activeId ? ' on' : ''}`}
-                      onClick={() => onOpen(protein.id)}
-                    >
-                      <span className="nm">{protein.name}</span>
-                      <span className="sm">
-                        {protein.id} · {protein.origin}
-                      </span>
-                    </button>
-                  ))
+                  rows.map((protein) => {
+                    const item = work.find((entry) => entry.requestId === protein.id);
+                    const mine = Boolean(item && item.assigneeId === workerId);
+                    return (
+                      <div key={protein.id} className={`req-line${protein.id === activeId ? ' on' : ''}`}>
+                        <button type="button" className="req-row" onClick={() => onOpen(protein.id)}>
+                          <span className="nm">{protein.name}</span>
+                          <span className="sm">
+                            {protein.id} · {protein.origin}
+                          </span>
+                          {item ? (
+                            <span className={`work-chip ${item.status}`}>
+                              {workStatusLabel(item.status)} · {workerName(item.assigneeId)}
+                            </span>
+                          ) : null}
+                        </button>
+                        <div className="req-work">
+                          {!item || item.status === 'paused' ? (
+                            <button type="button" className="btn sm" onClick={() => onPickUp(protein.id)}>
+                              Pick up
+                            </button>
+                          ) : null}
+                          {item && item.status === 'assigned' && mine ? (
+                            <button type="button" className="btn sm" onClick={() => onPause(protein.id)}>
+                              Pause
+                            </button>
+                          ) : null}
+                          {item && item.status !== 'done' && mine ? (
+                            <button type="button" className="btn sm" onClick={() => onDone(protein.id)}>
+                              Done
+                            </button>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })
                 ) : (
                   <div className="src-empty">{q ? 'Nothing matches that search.' : 'No proteins in this family.'}</div>
                 )}

@@ -418,7 +418,7 @@ export function ProcessDock({
             />
           ) : null}
           {tab === 'tracker' && !selectedLot ? (
-            <p className="hint">Pick up a panel on Registered in Luma to start a tracker.</p>
+            <p className="hint">Pick up a registered panel in Antibody, or a registered protein in Protein, to start a tracker.</p>
           ) : null}
           {tab === 'capacity' ? (
             <CapacityTab
