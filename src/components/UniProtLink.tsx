@@ -1,4 +1,13 @@
-import { ensemblGeneUrl, openTargetsUrl, pdbUrl, reactomeEntryUrl, ttdUrl, uniProtEntryUrl } from '../model/proteins';
+import {
+  ensemblGeneUrl,
+  linkedFunctionText,
+  openTargetsUrl,
+  pdbUrl,
+  pubMedUrl,
+  reactomeEntryUrl,
+  ttdUrl,
+  uniProtEntryUrl,
+} from '../model/proteins';
 import type { ReactomeAccession } from '../model/types';
 
 /** The accession opens its UniProt entry when the text is an accession. */
@@ -52,6 +61,29 @@ export function TtdLink({ id }: { id: string }) {
 export function PdbLink({ id }: { id: string }) {
   const structure = id.trim().toUpperCase();
   return <DatabaseLink id={structure} href={pdbUrl(id)} />;
+}
+
+/** A PubMed id opens that article when the text is a numeric PMID. */
+export function PubMedLink({ id, label }: { id: string; label?: string }) {
+  const pmid = id.trim();
+  return <DatabaseLink id={label ?? pmid} href={pubMedUrl(pmid)} />;
+}
+
+/** Function prose with each UniProt PubMed/PMID citation linked to PubMed. */
+export function LinkedFunctionText({ text }: { text: string }) {
+  return (
+    <>
+      {linkedFunctionText(text).map((part) =>
+        part.href ? (
+          <a key={part.key} className="uniprot-link" href={part.href} target="_blank" rel="noreferrer">
+            {part.text}
+          </a>
+        ) : (
+          <span key={part.key}>{part.text}</span>
+        ),
+      )}
+    </>
+  );
 }
 
 /** UniProt and, when Reactome has a reference entity, that accession too. */

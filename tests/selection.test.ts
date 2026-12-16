@@ -65,8 +65,10 @@ import {
   sequenceRows,
   databaseIdsFromUniProt,
   ensemblGeneUrl,
+  linkedFunctionText,
   openTargetsUrl,
   pdbUrl,
+  pubMedUrl,
   readReactomeAccession,
   readTtdAccession,
   reactomeEntryUrl,
@@ -1197,6 +1199,20 @@ check(
     uniProtEntryUrl('P01308') === 'https://www.uniprot.org/uniprotkb/P01308' &&
     uniProtEntryUrl(' p01848 ') === 'https://www.uniprot.org/uniprotkb/P01848' &&
     uniProtEntryUrl('PRT-001') === null &&
+    pubMedUrl('32291281') === 'https://pubmed.ncbi.nlm.nih.gov/32291281/' &&
+    pubMedUrl(' PMID:7763247 ') === null &&
+    pubMedUrl('abc') === null &&
+    linkedFunctionText(
+      'Controls glucose (PubMed:32291281). Also PMID:7763247 in adipose tissue.',
+    ).some(
+      (part) =>
+        part.text === 'PubMed:32291281' && part.href === 'https://pubmed.ncbi.nlm.nih.gov/32291281/',
+    ) &&
+    linkedFunctionText('Controls glucose (PubMed:32291281). Also PMID:7763247 in adipose tissue.').some(
+      (part) => part.text === 'PMID:7763247' && part.href === 'https://pubmed.ncbi.nlm.nih.gov/7763247/',
+    ) &&
+    linkedFunctionText('No citations here.').length === 1 &&
+    linkedFunctionText('No citations here.')[0].href === null &&
     reactomeEntryUrl('R-HSA-198175') === 'https://reactome.org/content/detail/R-HSA-198175' &&
     reactomeEntryUrl('P01848') === null &&
     readReactomeAccession(
