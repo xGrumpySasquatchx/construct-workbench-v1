@@ -46,6 +46,16 @@ export function registrationWorkRequest(record: {
   };
 }
 
+/** Map a catalog receptor or scaffold onto the same pick-up shape as a Luma panel. */
+export function proteinWorkRequest(protein: { id: string; name: string }): WorkRequest {
+  return {
+    id: protein.id,
+    name: protein.name,
+    panelId: protein.id,
+    drafts: [{ id: protein.id }],
+  };
+}
+
 const WORK_STATUS: WorkStatus[] = ['assigned', 'paused', 'done'];
 
 export function isWorkerId(id: string): id is WorkerId {

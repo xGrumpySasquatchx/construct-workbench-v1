@@ -16,6 +16,7 @@ import {
   lotsFromWork,
   pauseWork,
   pickUp,
+  proteinWorkRequest,
   registrationWorkRequest,
   setWorkStage,
 } from '../src/model/work';
@@ -1574,6 +1575,23 @@ check(
     proteinWork[0].name === 'TCR design + DARPin design' &&
     proteinWork[0].wells === 2 &&
     proteinWork[0].assigneeId === 'c-olsen',
+);
+const catalogProteinClaim = proteinWorkRequest({ id: 'PRT-001', name: 'TCR' });
+let catalogProteinWork = pickUp([], catalogProteinClaim, 'c-olsen', when);
+check(
+  'a registered catalog protein picks up like a registered panel',
+  catalogProteinWork.length === 1 &&
+    catalogProteinWork[0].requestId === 'PRT-001' &&
+    catalogProteinWork[0].panelId === 'PRT-001' &&
+    catalogProteinWork[0].name === 'TCR' &&
+    catalogProteinWork[0].wells === 1 &&
+    catalogProteinWork[0].assigneeId === 'c-olsen',
+);
+catalogProteinWork = pauseWork(catalogProteinWork, 'PRT-001', 'c-olsen', when);
+catalogProteinWork = pickUp(catalogProteinWork, catalogProteinClaim, 'a-chen', when);
+check(
+  'paused catalog protein work can be picked up by someone else',
+  catalogProteinWork[0].status === 'assigned' && catalogProteinWork[0].assigneeId === 'a-chen',
 );
 let claimed = pickUp([], claimRequest, 'c-olsen', when);
 check(

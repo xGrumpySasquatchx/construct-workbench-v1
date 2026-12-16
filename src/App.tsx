@@ -24,7 +24,14 @@ import { RightColumn } from './components/RightColumn';
 import { antibodyBasis } from './model/outbound';
 import { antibodyQc } from './model/qc';
 import { cloningPanel, newProteinDraft, proteinById, proteinRegister } from './model/proteins';
-import { completeWork, pauseWork, pickUp, registrationWorkRequest, setWorkStage } from './model/work';
+import {
+  completeWork,
+  pauseWork,
+  pickUp,
+  proteinWorkRequest,
+  registrationWorkRequest,
+  setWorkStage,
+} from './model/work';
 import { screenSummary, toggleScreen } from './model/screens';
 import { PreferredSequences } from './components/PreferredSequences';
 import { VariableRegions } from './components/VariableRegions';
@@ -661,6 +668,15 @@ export default function App() {
       setState((current) => ({ ...current, kind: 'antibody', grain: 'exp' }));
       return;
     }
+    if (proteinById(id)) {
+      setState((current) => ({
+        ...current,
+        kind: 'protein',
+        proteinStep: 'protein',
+        activeProteinId: id,
+      }));
+      return;
+    }
     openRequestById(id);
   };
   const pickUpWork = (id: string) => {
@@ -672,10 +688,18 @@ export default function App() {
     const record =
       state.proteinExpressionRegistrations.find((item) => item.id === id) ??
       state.expressionRegistrations.find((item) => item.id === id);
-    if (!record) return;
+    if (record) {
+      setState((current) => ({
+        ...current,
+        work: pickUp(current.work, registrationWorkRequest(record), current.workerId),
+      }));
+      return;
+    }
+    const protein = proteinById(id);
+    if (!protein) return;
     setState((current) => ({
       ...current,
-      work: pickUp(current.work, registrationWorkRequest(record), current.workerId),
+      work: pickUp(current.work, proteinWorkRequest(protein), current.workerId),
     }));
   };
   const railRows =
