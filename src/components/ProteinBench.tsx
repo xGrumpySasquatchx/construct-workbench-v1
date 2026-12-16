@@ -24,6 +24,7 @@ import { ProteinSequenceViewer } from './ProteinSequenceViewer';
 import {
   AccessionLinks,
   EnsemblLink,
+  LinkedFunctionText,
   OpenTargetsLink,
   PdbLink,
   ReactomeLink,
@@ -683,7 +684,9 @@ function BroughtSequence({ sequence }: { sequence: ProteinSequenceRecord }) {
       {sequence.functionText ? (
         <div>
           <dt>Function</dt>
-          <dd>{sequence.functionText}</dd>
+          <dd>
+            <LinkedFunctionText text={sequence.functionText} />
+          </dd>
         </div>
       ) : null}
     </dl>

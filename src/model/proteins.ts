@@ -780,6 +780,33 @@ export function pdbUrl(id: string): string | null {
   return `https://www.rcsb.org/structure/${encodeURIComponent(structure)}`;
 }
 
+/** PubMed article page for a numeric PMID. */
+export function pubMedUrl(id: string): string | null {
+  const pmid = id.trim();
+  if (!/^\d+$/.test(pmid)) return null;
+  return `https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(pmid)}/`;
+}
+
+/** Split Function text so each PubMed/PMID citation can be its own link. */
+export function linkedFunctionText(text: string): { key: string; text: string; href: string | null }[] {
+  const parts: { key: string; text: string; href: string | null }[] = [];
+  const pattern = /\b((?:PubMed|PMID):(\d+))\b/gi;
+  let last = 0;
+  let index = 0;
+  for (const match of text.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    if (start > last) {
+      parts.push({ key: `${index++}:${last}`, text: text.slice(last, start), href: null });
+    }
+    parts.push({ key: `${index++}:${match[1]}`, text: match[1] ?? '', href: pubMedUrl(match[2] ?? '') });
+    last = start + match[0].length;
+  }
+  if (last < text.length || parts.length === 0) {
+    parts.push({ key: `${index}:${last}`, text: text.slice(last), href: null });
+  }
+  return parts;
+}
+
 export function ensemblGeneId(id: string): string | null {
   const gene = id.trim().toUpperCase().split('.')[0] ?? '';
   return ENSEMBL_GENE.test(gene) ? gene : null;
